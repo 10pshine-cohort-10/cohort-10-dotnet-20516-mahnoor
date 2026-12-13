@@ -1,3 +1,5 @@
+using TaskManagement.Api.Entities;
+
 namespace TaskManagement.Api.Logging;
 
 /// <summary>
@@ -35,6 +37,31 @@ internal static partial class LogMessages
 
     [LoggerMessage(EventId = 2002, Level = LogLevel.Warning, Message = "Failed login attempt")]
     public static partial void LoginFailed(this ILogger logger);
+
+    [LoggerMessage(EventId = 2003, Level = LogLevel.Information, Message = "User {UserId} changed their password; existing tokens revoked")]
+    public static partial void PasswordChanged(this ILogger logger, int userId);
+
+    [LoggerMessage(EventId = 2004, Level = LogLevel.Warning, Message = "Rejected a revoked or stale access token")]
+    public static partial void RevokedTokenRejected(this ILogger logger);
+
+    [LoggerMessage(EventId = 2005, Level = LogLevel.Information, Message = "User {UserId} was deleted by admin {AdminId}")]
+    public static partial void UserDeleted(this ILogger logger, int userId, int adminId);
+
+    // 3xxx: tasks and categories (user activity)
+    [LoggerMessage(EventId = 3000, Level = LogLevel.Information, Message = "Task {TaskId} created by user {UserId}")]
+    public static partial void TaskCreated(this ILogger logger, int taskId, int userId);
+
+    [LoggerMessage(EventId = 3001, Level = LogLevel.Information, Message = "Task {TaskId} updated by user {UserId}")]
+    public static partial void TaskUpdated(this ILogger logger, int taskId, int userId);
+
+    [LoggerMessage(EventId = 3002, Level = LogLevel.Information, Message = "Task {TaskId} status changed from {OldStatus} to {NewStatus} by user {UserId}")]
+    public static partial void TaskStatusChanged(this ILogger logger, int taskId, TaskItemStatus oldStatus, TaskItemStatus newStatus, int userId);
+
+    [LoggerMessage(EventId = 3003, Level = LogLevel.Information, Message = "Task {TaskId} deleted by user {UserId}")]
+    public static partial void TaskDeleted(this ILogger logger, int taskId, int userId);
+
+    [LoggerMessage(EventId = 3010, Level = LogLevel.Information, Message = "Category {CategoryId} {Change}")]
+    public static partial void CategoryChanged(this ILogger logger, int categoryId, string change);
 
     // 9xxx: errors
     [LoggerMessage(EventId = 9000, Level = LogLevel.Warning, Message = "Handled {ExceptionType} on {Method} {Path}: {Detail}")]

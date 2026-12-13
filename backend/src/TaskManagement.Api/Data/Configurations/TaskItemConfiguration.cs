@@ -39,5 +39,6 @@ public sealed class TaskItemConfiguration : IEntityTypeConfiguration<TaskItem>
         builder.HasIndex(t => t.AssignedToUserId);
         builder.HasIndex(t => t.CreatedByUserId);
         builder.HasIndex(t => t.Status);
+        builder.HasIndex(t => t.DueDate);
     }
 }

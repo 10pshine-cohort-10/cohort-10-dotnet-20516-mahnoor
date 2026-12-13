@@ -31,4 +31,9 @@ public class TaskItem : BaseEntity
     public int? CreatedByUserId { get; set; }
 
     public User? CreatedByUser { get; set; }
+
+    /// <summary>When the task was moved to <see cref="TaskItemStatus.Completed"/> (null otherwise).</summary>
+    public DateTime? CompletedAt { get; set; }
+
+    public ICollection<ActivityLog> Activities { get; set; } = new List<ActivityLog>();
 }

@@ -11,6 +11,12 @@ public class User : BaseEntity
 
     public UserRole Role { get; set; } = UserRole.User;
 
+    /// <summary>
+    /// Incremented whenever existing sessions must end (password change, account deletion).
+    /// Every JWT carries the version it was issued with; a token with an older version is rejected.
+    /// </summary>
+    public int TokenVersion { get; set; }
+
     /// <summary>Tasks that have been assigned to this user.</summary>
     public ICollection<TaskItem> AssignedTasks { get; set; } = new List<TaskItem>();
 
