@@ -69,11 +69,25 @@ public sealed class GlobalExceptionHandler : IExceptionHandler
 
         httpContext.Response.StatusCode = problem.Status ?? StatusCodes.Status500InternalServerError;
 
-        return await _problemDetailsService.TryWriteAsync(new ProblemDetailsContext
+        var written = await _problemDetailsService.TryWriteAsync(new ProblemDetailsContext
         {
             HttpContext = httpContext,
             ProblemDetails = problem,
             Exception = exception,
         });
+
+        // The problem-details writer declines when the client's Accept header excludes JSON
+        // (e.g. "Accept: text/plain"). The status code is still correct, so answer with JSON anyway
+        // instead of letting the exception escape as a 500.
+        if (!written)
+        {
+            await httpContext.Response.WriteAsJsonAsync(
+                problem,
+                options: null,
+                contentType: "application/problem+json",
+                cancellationToken: cancellationToken);
+        }
+
+        return true;
     }
 }

@@ -8,6 +8,8 @@ public sealed class UserConfiguration : IEntityTypeConfiguration<User>
 {
     public void Configure(EntityTypeBuilder<User> builder)
     {
+        ArgumentNullException.ThrowIfNull(builder);
+
         builder.ToTable("Users");
 
         builder.Property(u => u.FullName).HasMaxLength(100).IsRequired();

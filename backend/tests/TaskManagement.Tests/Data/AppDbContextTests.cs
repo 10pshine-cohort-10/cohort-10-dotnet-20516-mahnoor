@@ -74,4 +74,24 @@ public class AppDbContextTests
         Assert.Equal(["Keep me"], titles);
         Assert.Equal(2, await db.Tasks.IgnoreQueryFilters().CountAsync());
     }
+
+    [Fact]
+    public async Task TaskWithSoftDeletedCreator_StaysVisible_WhenCreatorIsIncluded()
+    {
+        await using var db = TestDbContextFactory.Create();
+        var creator = NewUser();
+        db.Users.Add(creator);
+        await db.SaveChangesAsync();
+        db.Tasks.Add(new TaskItem { Title = "Orphaned task", CreatedByUserId = creator.Id });
+        await db.SaveChangesAsync();
+
+        db.Users.Remove(creator);
+        await db.SaveChangesAsync();
+        db.ChangeTracker.Clear();
+
+        var task = await db.Tasks.Include(t => t.CreatedByUser).SingleAsync();
+
+        Assert.Equal("Orphaned task", task.Title);
+        Assert.Null(task.CreatedByUser);
+    }
 }

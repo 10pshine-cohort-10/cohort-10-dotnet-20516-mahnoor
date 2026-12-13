@@ -10,6 +10,8 @@ public sealed class CategoryConfiguration : IEntityTypeConfiguration<Category>
 
     public void Configure(EntityTypeBuilder<Category> builder)
     {
+        ArgumentNullException.ThrowIfNull(builder);
+
         builder.ToTable("Categories");
 
         builder.Property(c => c.Name).HasMaxLength(100).IsRequired();

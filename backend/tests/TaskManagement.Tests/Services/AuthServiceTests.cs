@@ -93,6 +93,14 @@ public class AuthServiceTests
     }
 
     [Fact]
+    public void IsUniqueConstraintViolation_ReturnsFalse_ForNonSqlErrors()
+    {
+        var ex = new DbUpdateException("failed", new InvalidOperationException("other"));
+
+        Assert.False(AuthService.IsUniqueConstraintViolation(ex));
+    }
+
+    [Fact]
     public async Task Register_NullRequest_ThrowsArgumentNull()
     {
         await using var db = TestDbContextFactory.Create();

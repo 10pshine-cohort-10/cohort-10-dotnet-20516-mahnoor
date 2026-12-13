@@ -106,8 +106,11 @@ dotnet ef database update -p src/TaskManagement.Api
   category name) only apply to non-deleted rows.
 - **Errors:** an `IExceptionHandler` logs every exception with Serilog and returns RFC 7807
   `ProblemDetails`. Internal details are never leaked for 500 errors.
-- **Security:** passwords are hashed with BCrypt; login returns the same message for unknown email and
-  wrong password; JWT key and admin credentials come from configuration and are validated at startup.
+- **Security:** passwords are hashed with BCrypt (enhanced mode, so long passwords are not truncated);
+  login returns the same message for unknown email and wrong password; register/login are rate limited
+  per IP (10 requests/minute, 429 afterwards); JWT key and admin credentials come from configuration and
+  are validated at startup.
+- **Logging:** Serilog sinks are wrapped in an async sink, so file I/O never blocks request threads.
 
 ## Running the tests
 
