@@ -1,5 +1,7 @@
+using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
 using Serilog;
+using TaskManagement.Api.Data;
 using TaskManagement.Api.Middleware;
 
 // Bootstrap logger: catches errors that happen before the host is fully built.
@@ -17,6 +19,11 @@ try
         .ReadFrom.Services(services)
         .Enrich.FromLogContext());
 
+    // EF Core + SQL Server. The connection string lives in configuration, not in code.
+    var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
+        ?? throw new InvalidOperationException("Connection string 'DefaultConnection' is not configured.");
+    builder.Services.AddDbContext<AppDbContext>(options => options.UseSqlServer(connectionString));
+
     builder.Services.AddControllers();
     builder.Services.AddOpenApi();
 
@@ -32,6 +39,8 @@ try
         .AllowAnyMethod()));
 
     var app = builder.Build();
+
+    await app.InitializeDatabaseAsync();
 
     app.UseExceptionHandler();
     app.UseSerilogRequestLogging();
