@@ -1,7 +1,9 @@
 # Task Management Tool
 
 [![Backend CI](https://github.com/10pshine-cohort-10/cohort-10-dotnet-20516-mahnoor/actions/workflows/backend-ci.yml/badge.svg)](https://github.com/10pshine-cohort-10/cohort-10-dotnet-20516-mahnoor/actions/workflows/backend-ci.yml)
+[![Frontend CI](https://github.com/10pshine-cohort-10/cohort-10-dotnet-20516-mahnoor/actions/workflows/frontend-ci.yml/badge.svg)](https://github.com/10pshine-cohort-10/cohort-10-dotnet-20516-mahnoor/actions/workflows/frontend-ci.yml)
 ![.NET 10](https://img.shields.io/badge/.NET-10-512BD4)
+![React 19](https://img.shields.io/badge/React-19-149ECA)
 ![EF Core 10](https://img.shields.io/badge/EF%20Core-10-512BD4)
 ![SQL Server](https://img.shields.io/badge/SQL%20Server-2022-CC2927)
 ![Coverage](https://img.shields.io/badge/line%20coverage-99%25-brightgreen)
@@ -52,6 +54,17 @@ A web-based task management system for organising, assigning and tracking tasks.
 - ❤️ **Health checks**: `/health/live` and `/health/ready` (database)
 - 🐳 **Docker Compose**: SQL Server + API with one command
 - ✅ **CI on every pull request**: format check, build (warnings as errors), unit + integration tests, coverage report
+
+**Web app (React 19 + TypeScript)**
+- 🔑 **Sign in / create account** with live password rules, Show/Hide password, Caps Lock warning,
+  server field errors shown on the right field, and a countdown when the API rate-limits sign-in
+- 🧭 **App shell**: sidebar (icon rail on tablets, tab bar on phones), breadcrumb, Admin-only links
+- 📊 **Dashboard** from `/api/dashboard/stats`: status counts, completion rate, due today / next 7 days,
+  tasks by priority
+- 🌗 **System / Light / Dark** appearance
+- 🔒 **Session safety**: token in `sessionStorage` only, automatic sign-out on expiry or any `401`,
+  strict Content-Security-Policy, self-hosted fonts, safe return-to-page after sign-in
+  ([ADR-0007](docs/adr/0007-frontend-session-and-csp.md))
 
 **In progress:** see the [Roadmap](#roadmap).
 
@@ -105,6 +118,20 @@ dotnet run --project src/TaskManagement.Api --launch-profile http
 
 The API applies pending migrations and seeds the admin on startup. Open `http://localhost:5259/scalar`,
 or use the ready-made requests in `src/TaskManagement.Api/TaskManagement.Api.http`.
+
+### Run the web app
+
+Requires [Node.js 22](https://nodejs.org/). With the API running on `http://localhost:5259`:
+
+```bash
+cd frontend
+npm ci
+npm run dev
+```
+
+Open `http://localhost:5173` and sign in with the admin account you configured, or create a new account.
+The dev server forwards `/api` to the API, so no CORS setup is needed locally. See
+[frontend/README.md](frontend/README.md) for scripts and configuration.
 
 ### Database migrations
 
@@ -160,14 +187,21 @@ dotnet test --settings coverage.runsettings --collect:"XPlat Code Coverage"   # 
 dotnet format --verify-no-changes                               # style check (same as CI)
 ```
 
+```bash
+cd frontend
+npm run lint && npm run typecheck && npm test   # web app checks (same as CI)
+npm run test:coverage                            # with coverage
+```
+
 | Practice | How |
 |---|---|
 | Unit tests | xUnit + Moq + EF Core InMemory: every service rule (visibility, permissions, assignment, filters, sorting, paging, activity, dashboard maths), token issuing and revocation, seeding, soft delete, exception mapping |
+| Web app tests | Vitest + Testing Library: validation, session storage, API client errors, sign-in/sign-up flows, route guards, shell and dashboard |
 | Integration tests | `WebApplicationFactory`: the real HTTP pipeline (validation, JWT, roles, revoked tokens, ProblemDetails, security headers) |
 | End-to-end check | Every endpoint exercised against a real SQL Server 2022 before each pull request |
 | Static analysis | .NET analyzers (Recommended set) + `.editorconfig`, **warnings are errors** |
 | Reproducible builds | NuGet lock files; CI and Docker restore in locked mode |
-| CI | GitHub Actions: format, build, test, coverage summary, Docker image build |
+| CI | GitHub Actions. Backend: format, build, test, coverage summary, Docker image build. Frontend: dependency audit, format, lint, type-check, tests with coverage, build |
 
 ## Project structure
 
@@ -179,6 +213,7 @@ dotnet format --verify-no-changes                               # style check (s
 │   ├── tests/TaskManagement.Tests/  Unit + integration tests
 │   ├── Dockerfile
 │   └── Directory.Build.props        Shared build + analyzer settings
+├── frontend/                 React 19 + Vite + TypeScript web app (see frontend/README.md)
 ├── docs/
 │   ├── ARCHITECTURE.md       Diagrams: system, pipeline, ER model, auth flow
 │   └── adr/                  Architecture Decision Records
@@ -195,7 +230,8 @@ dotnet format --verify-no-changes                               # style check (s
 - [x] Task management API: CRUD, assignment, priorities, categories, due dates, search/filter/pagination
 - [x] Dashboard statistics (per user; all users for Admin) and activity log
 - [x] Profile and password change with token revocation, admin user management, security headers
-- [ ] React frontend: sign up/log in, dashboard, task list, task detail, new task, profile
+- [x] React foundation: design system, app shell, sign up/log in, dashboard, CI for the web app
+- [ ] React screens: task list and board, task detail, new task, profile, admin
 - [ ] Kanban board, real-time updates with SignalR
 - [ ] Smart quick-add (natural-language task entry), export/import
 - [ ] SonarQube analysis

@@ -10,3 +10,4 @@ Short documents that capture an important decision, the context behind it and it
 | [0004](0004-single-api-project.md) | Single API project organised by responsibility | Accepted |
 | [0005](0005-token-revocation.md) | Revoke JWTs with a per-user token version | Accepted |
 | [0006](0006-task-authorization.md) | Task visibility and permissions enforced in the service layer | Accepted |
+| [0007](0007-frontend-session-and-csp.md) | Web session in sessionStorage, strict CSP on the built app | Accepted |

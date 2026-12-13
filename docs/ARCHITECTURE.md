@@ -1,6 +1,6 @@
 # Architecture
 
-This document explains how the Task Management API is put together, so a reviewer can find their way
+This document explains how the Task Management API and its React web app are put together, so a reviewer can find their way
 around the code quickly. Design decisions and their reasoning are recorded separately as
 [Architecture Decision Records](adr/README.md).
 
@@ -40,6 +40,50 @@ src/TaskManagement.Api/
 ├── Options/          Strongly typed, validated configuration (JWT, admin seed)
 └── Logging/          Source-generated log messages with stable EventIds
 ```
+
+## Web app (frontend/)
+
+A React 19 single-page app built with Vite and TypeScript (strict). It talks to the API only through
+`src/api/client.ts`.
+
+```
+frontend/src/
+├── api/          Fetch wrapper (token header, ProblemDetails -> ApiError, 401 -> sign out) + typed endpoints
+├── auth/         Session storage, AuthProvider, useAuth, route guards (RequireAuth, RequireAdmin)
+├── layout/       App shell: sidebar, top bar, mobile tab bar
+├── pages/        One folder per screen (auth, dashboard, ...)
+├── components/   Small shared pieces (Icon, Avatar, TextField, PasswordField, ThemeButton)
+├── theme/        System / Light / Dark appearance
+├── lib/          Pure helpers: validation that mirrors the API, formatting, safe redirects
+└── styles/       Design tokens (light-dark() colours), base and layout styles
+```
+
+```mermaid
+sequenceDiagram
+    participant U as User
+    participant W as React app
+    participant A as API
+    U->>W: Opens /tasks (not signed in)
+    W-->>U: Sign-in page (remembers /tasks)
+    U->>W: Email + password
+    W->>A: POST /api/auth/login
+    A-->>W: { token, expiresAtUtc, user }
+    W->>W: Save session in sessionStorage, set sign-out timer
+    W-->>U: Back to /tasks
+    W->>A: GET /api/... with Authorization: Bearer
+    A-->>W: 401 (token revoked or expired)
+    W->>W: Clear session and cached data
+    W-->>U: Sign-in page: "Your session has ended"
+```
+
+| Concern | Implementation |
+|---|---|
+| Server state | TanStack Query: caching, refetch on focus, no retries for 4xx |
+| Session | `sessionStorage`, validated on read, cleared on expiry or any `401` ([ADR-0007](adr/0007-frontend-session-and-csp.md)) |
+| Page security | Strict CSP in the built `index.html`, no inlined assets, self-hosted fonts, `dangerouslySetInnerHTML` banned by lint |
+| Forms | Client checks mirror the API's data annotations; server field errors are mapped back onto the fields |
+| Accessibility | Labelled fields, `aria-invalid` + error text, skip link, visible focus, reduced-motion support |
+| Appearance | System / Light / Dark through `color-scheme` and `light-dark()` tokens |
 
 ## Request pipeline
 
@@ -183,4 +227,5 @@ caller's `permissions`, so the UI never re-implements them. Every change writes 
 |---|---|---|
 | Unit | xUnit, Moq, EF Core InMemory | Every service rule (task visibility, permissions, assignment, filters, sorting, paging, activity, dashboard maths), token issuing and revocation, seeding, soft delete, exception mapping |
 | Integration | `WebApplicationFactory<Program>` | The real HTTP pipeline end to end: routing, validation, JWT auth, roles, revoked tokens, ProblemDetails, security headers |
-| CI | GitHub Actions | Format check, Release build, all tests, coverage report on every pull request |
+| Web app | Vitest, Testing Library, jsdom | Validation, session storage, API client errors, sign-in/sign-up flows, route guards, shell and dashboard states |
+| CI | GitHub Actions | Backend: format, Release build, tests, coverage. Frontend: audit, format, lint, type-check, tests with coverage, build |
