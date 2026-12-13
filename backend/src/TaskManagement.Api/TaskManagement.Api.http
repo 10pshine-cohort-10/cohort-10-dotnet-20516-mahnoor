@@ -2,3 +2,29 @@
 
 ### Health check
 GET {{baseUrl}}/api/health
+
+### Register a new user (always gets the "User" role)
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{
+  "fullName": "Test User",
+  "email": "test.user@example.com",
+  "password": "Password123"
+}
+
+### Login (copy the "token" from the response into @token below)
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "test.user@example.com",
+  "password": "Password123"
+}
+
+###
+@token = paste-token-here
+
+### Current user profile (requires token)
+GET {{baseUrl}}/api/users/me
+Authorization: Bearer {{token}}

@@ -2,7 +2,10 @@ using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
 using Serilog;
 using TaskManagement.Api.Data;
+using TaskManagement.Api.Extensions;
 using TaskManagement.Api.Middleware;
+using TaskManagement.Api.Options;
+using TaskManagement.Api.Services;
 
 // Bootstrap logger: catches errors that happen before the host is fully built.
 Log.Logger = new LoggerConfiguration()
@@ -23,6 +26,18 @@ try
     var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
         ?? throw new InvalidOperationException("Connection string 'DefaultConnection' is not configured.");
     builder.Services.AddDbContext<AppDbContext>(options => options.UseSqlServer(connectionString));
+
+    // Authentication (JWT) + authorization (Admin / User roles).
+    builder.Services.AddJwtAuthentication(builder.Configuration);
+    builder.Services.Configure<AdminSeedOptions>(builder.Configuration.GetSection(AdminSeedOptions.SectionName));
+
+    // Application services (dependency injection).
+    builder.Services.AddSingleton(TimeProvider.System);
+    builder.Services.AddSingleton<IPasswordHasher, BCryptPasswordHasher>();
+    builder.Services.AddScoped<ITokenService, JwtTokenService>();
+    builder.Services.AddScoped<IAuthService, AuthService>();
+    builder.Services.AddScoped<IUserService, UserService>();
+    builder.Services.AddScoped<AdminSeeder>();
 
     builder.Services.AddControllers();
     builder.Services.AddOpenApi();
@@ -53,6 +68,7 @@ try
 
     app.UseHttpsRedirection();
     app.UseCors("Frontend");
+    app.UseAuthentication();
     app.UseAuthorization();
     app.MapControllers();
 
