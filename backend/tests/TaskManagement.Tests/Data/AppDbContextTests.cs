@@ -76,6 +76,36 @@ public class AppDbContextTests
     }
 
     [Fact]
+    public async Task SoftDeletingTrackedUser_KeepsForeignKeysOnTheirTasks()
+    {
+        await using var db = TestDbContextFactory.Create();
+        var user = NewUser();
+        var category = new Category { Name = "Work" };
+        db.AddRange(user, category);
+        await db.SaveChangesAsync();
+        var task = new TaskItem
+        {
+            Title = "Linked task",
+            CreatedByUserId = user.Id,
+            AssignedToUserId = user.Id,
+            CategoryId = category.Id,
+        };
+        db.Tasks.Add(task);
+        await db.SaveChangesAsync();
+
+        // User, category and task are all tracked: EF must not "fix up" (null out) the task's foreign keys.
+        db.Users.Remove(user);
+        db.Categories.Remove(category);
+        await db.SaveChangesAsync();
+        db.ChangeTracker.Clear();
+
+        var reloaded = await db.Tasks.IgnoreQueryFilters().SingleAsync();
+        Assert.Equal(user.Id, reloaded.CreatedByUserId);
+        Assert.Equal(user.Id, reloaded.AssignedToUserId);
+        Assert.Equal(category.Id, reloaded.CategoryId);
+    }
+
+    [Fact]
     public async Task TaskWithSoftDeletedCreator_StaysVisible_WhenCreatorIsIncluded()
     {
         await using var db = TestDbContextFactory.Create();
