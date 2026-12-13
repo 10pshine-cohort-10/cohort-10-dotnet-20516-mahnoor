@@ -6,8 +6,8 @@ WORKDIR /src
 
 # Restore first (cached as long as project files don't change).
 COPY Directory.Build.props .editorconfig ./
-COPY src/TaskManagement.Api/TaskManagement.Api.csproj src/TaskManagement.Api/
-RUN dotnet restore src/TaskManagement.Api/TaskManagement.Api.csproj
+COPY src/TaskManagement.Api/TaskManagement.Api.csproj src/TaskManagement.Api/packages.lock.json src/TaskManagement.Api/
+RUN dotnet restore --locked-mode src/TaskManagement.Api/TaskManagement.Api.csproj
 
 COPY src/ src/
 RUN dotnet publish src/TaskManagement.Api/TaskManagement.Api.csproj \

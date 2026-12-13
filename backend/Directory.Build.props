@@ -8,6 +8,8 @@
     <AnalysisMode>Recommended</AnalysisMode>
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- Lock files make restores reproducible (CI restores in locked mode). -->
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
     <!-- CS1591: missing XML comment for publicly visible member (too noisy for controllers/DTOs). -->
     <NoWarn>$(NoWarn);CS1591</NoWarn>
   </PropertyGroup>
