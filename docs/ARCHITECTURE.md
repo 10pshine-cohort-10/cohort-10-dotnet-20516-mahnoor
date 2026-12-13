@@ -29,11 +29,12 @@ controllers depend on services, and services depend on the `AppDbContext`.
 ```
 src/TaskManagement.Api/
 ├── Controllers/      Thin HTTP layer: routing, status codes, [Authorize]
-├── Services/         Business logic (AuthService, UserService, JwtTokenService, password hashing)
+├── Services/         Business logic (Auth, User, Task, Dashboard, Category, JWT, password hashing)
+├── Security/         ICurrentUser (caller identity for services), token revocation check
 ├── DTOs/             Request/response contracts; entities are never returned directly
 ├── Entities/         EF Core entity classes + enums
 ├── Data/             AppDbContext, Fluent API configurations, migrations, startup seeding
-├── Middleware/       GlobalExceptionHandler (errors -> ProblemDetails)
+├── Middleware/       GlobalExceptionHandler (errors -> ProblemDetails), security headers
 ├── Exceptions/       Typed application exceptions mapped to HTTP status codes
 ├── Extensions/       Service registration and ClaimsPrincipal helpers
 ├── Options/          Strongly typed, validated configuration (JWT, admin seed)
@@ -45,13 +46,14 @@ src/TaskManagement.Api/
 ```mermaid
 flowchart TB
     req[HTTP request] --> rl[Serilog request logging<br/>records final status code]
-    rl --> eh[Exception handler<br/>catches anything below]
+    rl --> sh[Security headers<br/>CSP, nosniff, frame DENY, no-store]
+    sh --> eh[Exception handler<br/>catches anything below]
     eh --> cors[CORS: React origin only]
     cors --> rate[Rate limiter<br/>auth endpoints: 10/min per IP]
-    rate --> authn[Authentication<br/>validate JWT]
+    rate --> authn[Authentication<br/>validate JWT + token version in DB]
     authn --> authz[Authorization<br/>roles: Admin / User]
     authz --> mvc[Controller<br/>model validation -> 400]
-    mvc --> svc[Service<br/>business rules]
+    mvc --> svc[Service<br/>business rules, task visibility + permissions]
     svc --> ef[AppDbContext<br/>soft-delete filter + audit fields]
     ef --> sql[(SQL Server)]
 ```
@@ -63,6 +65,8 @@ erDiagram
     USERS ||--o{ TASKS : "creates (CreatedByUserId)"
     USERS |o--o{ TASKS : "is assigned (AssignedToUserId)"
     CATEGORIES |o--o{ TASKS : "groups (CategoryId)"
+    TASKS ||--o{ ACTIVITY_LOGS : "history (TaskItemId)"
+    USERS |o--o{ ACTIVITY_LOGS : "performed by (UserId)"
 
     USERS {
         int Id PK
@@ -70,6 +74,7 @@ erDiagram
         nvarchar Email "unique among non-deleted"
         nvarchar PasswordHash "BCrypt"
         nvarchar Role "Admin | User"
+        int TokenVersion "bumped to revoke tokens"
         datetime2 CreatedAt
         datetime2 UpdatedAt
         bit IsDeleted
@@ -85,6 +90,7 @@ erDiagram
         int CategoryId FK
         int AssignedToUserId FK
         int CreatedByUserId FK "optional: creator may be soft-deleted"
+        datetime2 CompletedAt
         bit IsDeleted
     }
     CATEGORIES {
@@ -93,9 +99,17 @@ erDiagram
         nvarchar Description
         bit IsDeleted
     }
+    ACTIVITY_LOGS {
+        bigint Id PK
+        int TaskItemId FK
+        int UserId FK
+        nvarchar Action "Created | Updated | StatusChanged | Assigned | Deleted"
+        nvarchar Details "e.g. Priority: Medium -> High"
+        datetime2 CreatedAt
+    }
 ```
 
-Every table inherits `CreatedAt`, `UpdatedAt`, `IsDeleted` and `DeletedAt` from `BaseEntity`.
+Every table except the append-only `ActivityLogs` inherits `CreatedAt`, `UpdatedAt`, `IsDeleted` and `DeletedAt` from `BaseEntity`.
 Foreign keys use `NO ACTION` in the database and `ClientNoAction` in EF Core, because rows are never physically deleted (see
 [ADR-0001](adr/0001-soft-delete.md)).
 
@@ -127,6 +141,28 @@ sequenceDiagram
 - The token carries `sub` (user id), `email`, `name` and `role`.
 - Register/login are rate limited per IP, so password guessing is throttled before BCrypt runs.
 - A race between two registrations with the same email is caught by the unique index and returned as `409`.
+- The token also carries `tv` (token version). After signature checks, the API compares `tv` and `role`
+  with the database and rejects tokens of deleted users, changed roles or changed passwords
+  ([ADR-0005](adr/0005-token-revocation.md)).
+
+## Task authorization
+
+```mermaid
+flowchart LR
+    q[Request for task id] --> v{Visible?<br/>Admin, creator<br/>or assignee}
+    v -- no --> nf[404 Not Found<br/>id is not revealed]
+    v -- yes --> a{Action}
+    a -- read --> ok[200]
+    a -- edit / delete --> c{Creator<br/>or Admin?}
+    a -- change status --> s{Creator, assignee<br/>or Admin?}
+    c -- no --> fb[403 Forbidden]
+    s -- no --> fb
+    c -- yes --> ok
+    s -- yes --> ok
+```
+
+All rules live in `TaskService` ([ADR-0006](adr/0006-task-authorization.md)). Every `TaskDto` returns the
+caller's `permissions`, so the UI never re-implements them. Every change writes an `ActivityLogs` row.
 
 ## Cross-cutting concerns
 
@@ -135,8 +171,9 @@ sequenceDiagram
 | Error handling | `GlobalExceptionHandler` (`IExceptionHandler`) maps `AppException` subclasses to 400/401/403/404/409 and everything else to 500, always as RFC 7807 `ProblemDetails` with a `traceId`. |
 | Validation | Data annotations on DTOs; `[ApiController]` returns `ValidationProblemDetails` (400) automatically. |
 | Rate limiting | Fixed-window limiter per client IP on register/login (configurable, default 10/min). Rejections get `429` ProblemDetails with `Retry-After`. |
-| Logging | Serilog (sinks wrapped in an async sink) with request logging; application events use `[LoggerMessage]` source-generated methods (EventIds 1xxx startup, 2xxx auth, 9xxx errors). |
+| Logging | Serilog (sinks wrapped in an async sink) with request logging; application events use `[LoggerMessage]` source-generated methods (EventIds 1xxx startup, 2xxx auth, 3xxx tasks and categories, 9xxx errors). |
 | Configuration and secrets | Options pattern with `ValidateOnStart`. Secrets come from user-secrets locally and environment variables in Docker/CI, never from source control. |
+| Security headers | CSP `default-src 'none'`, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy: no-referrer`, `Permissions-Policy`, `Cache-Control: no-store`; HSTS outside development; Kestrel `Server` header disabled. |
 | Health | `/health/live` (process) and `/health/ready` (database reachable). |
 | Code quality | .NET analyzers (Recommended) and code-style rules enforced at build time, warnings treated as errors, `dotnet format` checked in CI. |
 
@@ -144,6 +181,6 @@ sequenceDiagram
 
 | Level | Tooling | What it covers |
 |---|---|---|
-| Unit | xUnit, Moq, EF Core InMemory | Services, token generation, seeding, soft delete, exception mapping, controllers |
-| Integration | `WebApplicationFactory<Program>` | The real HTTP pipeline end to end: routing, validation, JWT auth, ProblemDetails |
+| Unit | xUnit, Moq, EF Core InMemory | Every service rule (task visibility, permissions, assignment, filters, sorting, paging, activity, dashboard maths), token issuing and revocation, seeding, soft delete, exception mapping |
+| Integration | `WebApplicationFactory<Program>` | The real HTTP pipeline end to end: routing, validation, JWT auth, roles, revoked tokens, ProblemDetails, security headers |
 | CI | GitHub Actions | Format check, Release build, all tests, coverage report on every pull request |

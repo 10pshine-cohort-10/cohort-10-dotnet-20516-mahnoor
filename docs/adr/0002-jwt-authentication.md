@@ -22,5 +22,5 @@ role-based access, and the mentors require exactly two roles: `Admin` and `User`
 
 ## Consequences
 - The API is stateless and scales horizontally. No server-side session store is needed.
-- Tokens cannot be revoked before they expire, so expiry is kept short (60 minutes by default).
-  Refresh tokens are a planned improvement.
+- Pure JWTs cannot be revoked before they expire. This is solved by a per-user token version,
+  see [ADR-0005](0005-token-revocation.md). Expiry stays short (60 minutes by default).

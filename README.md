@@ -4,7 +4,7 @@
 ![.NET 10](https://img.shields.io/badge/.NET-10-512BD4)
 ![EF Core 10](https://img.shields.io/badge/EF%20Core-10-512BD4)
 ![SQL Server](https://img.shields.io/badge/SQL%20Server-2022-CC2927)
-![Coverage](https://img.shields.io/badge/line%20coverage-96%25-brightgreen)
+![Coverage](https://img.shields.io/badge/line%20coverage-99%25-brightgreen)
 
 A web-based task management system for organising, assigning and tracking tasks. It is built with
 **ASP.NET Core (.NET 10)**, **Entity Framework Core**, **SQL Server** and **React.js** for the
@@ -27,6 +27,21 @@ A web-based task management system for organising, assigning and tracking tasks.
 ## Features
 
 **Available now**
+- ✅ **Tasks**: create, edit, assign, change status, soft delete; priorities, categories and due dates
+- 🔎 **Search, filters, sorting and pagination**: text search, status / priority / category / assignee /
+  due-date range / overdue filters; sort by created, due date, priority (logical order), status or title
+- 👥 **Ownership rules in one place**: users see only tasks they created or are assigned to (other
+  tasks return `404`, so ids cannot be probed); only the creator or an Admin can edit or delete; the
+  assignee can move the status. Each task tells the UI what the caller may do (`permissions`)
+- 📊 **Dashboard statistics**: counts by status, priority and category, overdue / due today / due this
+  week, completion rate. Users see their own numbers; the Admin sees everyone's
+- 🕓 **Activity timeline** per task: created, edited (with old → new values), assigned, status changed
+- 👤 **Profile**: update name, change password. Changing a password **signs out every other session**
+- 🚪 **Token revocation**: every request checks the token against the database, so tokens of deleted
+  users, demoted roles or changed passwords stop working at once
+- 🧰 **Admin tools**: manage categories, list and soft-delete users
+- 🪖 **Security headers** on every response (CSP, `X-Frame-Options`, `nosniff`, `Referrer-Policy`,
+  `Permissions-Policy`, `no-store`), HSTS outside development, no `Server` header
 - 🔐 Registration and login with **JWT**, BCrypt password hashing (enhanced mode), and **Admin / User** roles
   (one Admin seeded from configuration; everyone who registers is a User)
 - 🛡️ **Brute-force protection**: register/login rate limited per IP (10/min, then `429` with `Retry-After`)
@@ -107,6 +122,20 @@ dotnet ef database update -p src/TaskManagement.Api
 | POST | `/api/auth/register` | — | Register (always role `User`); returns a JWT |
 | POST | `/api/auth/login` | — | Log in; returns a JWT |
 | GET | `/api/users/me` | Bearer | Current user's profile |
+| PUT | `/api/users/me` | Bearer | Update display name |
+| POST | `/api/users/me/password` | Bearer | Change password; old tokens are revoked, a new token is returned |
+| GET | `/api/users?search=` | Admin | List users (e.g. to choose an assignee) |
+| DELETE | `/api/users/{id}` | Admin | Soft-delete a user and sign them out everywhere |
+| GET | `/api/tasks` | Bearer | List visible tasks. Query: `search`, `status`, `priority`, `categoryId`, `assignedToUserId` (Admin), `dueFrom`, `dueTo`, `overdue`, `sortBy`, `sortDirection`, `page`, `pageSize` (1–100) |
+| GET | `/api/tasks/{id}` | Bearer | Task detail, including the caller's `permissions` |
+| POST | `/api/tasks` | Bearer | Create a task (Users can only assign to themselves) |
+| PUT | `/api/tasks/{id}` | Creator / Admin | Update every field |
+| PATCH | `/api/tasks/{id}/status` | Creator / Assignee / Admin | Change status only (Kanban) |
+| DELETE | `/api/tasks/{id}` | Creator / Admin | Soft delete |
+| GET | `/api/tasks/{id}/activity` | Bearer | Activity timeline, newest first |
+| GET | `/api/dashboard/stats` | Bearer | Dashboard numbers (own tasks; all tasks for Admin) |
+| GET | `/api/categories` | Bearer | All categories |
+| POST / PUT / DELETE | `/api/categories[/{id}]` | Admin | Manage categories (names are unique, case-insensitive) |
 | GET | `/health/live` | — | Process is running |
 | GET | `/health/ready` | — | Database is reachable |
 
@@ -133,8 +162,9 @@ dotnet format --verify-no-changes                               # style check (s
 
 | Practice | How |
 |---|---|
-| Unit tests | xUnit + Moq + EF Core InMemory: services, token issuing, seeding, soft delete, exception mapping |
-| Integration tests | `WebApplicationFactory`: the real HTTP pipeline (validation, JWT, ProblemDetails) |
+| Unit tests | xUnit + Moq + EF Core InMemory: every service rule (visibility, permissions, assignment, filters, sorting, paging, activity, dashboard maths), token issuing and revocation, seeding, soft delete, exception mapping |
+| Integration tests | `WebApplicationFactory`: the real HTTP pipeline (validation, JWT, roles, revoked tokens, ProblemDetails, security headers) |
+| End-to-end check | Every endpoint exercised against a real SQL Server 2022 before each pull request |
 | Static analysis | .NET analyzers (Recommended set) + `.editorconfig`, **warnings are errors** |
 | Reproducible builds | NuGet lock files; CI and Docker restore in locked mode |
 | CI | GitHub Actions: format, build, test, coverage summary, Docker image build |
@@ -162,8 +192,9 @@ dotnet format --verify-no-changes                               # style check (s
 - [x] Database schema with soft delete (EF Core code-first)
 - [x] Authentication and authorization (JWT, Admin/User)
 - [x] CI pipeline, Docker Compose, integration tests, architecture docs
-- [ ] Task management API: CRUD, assignment, priorities, categories, due dates, search/filter/pagination
-- [ ] Dashboard statistics (per user; all users for Admin) and activity log
+- [x] Task management API: CRUD, assignment, priorities, categories, due dates, search/filter/pagination
+- [x] Dashboard statistics (per user; all users for Admin) and activity log
+- [x] Profile and password change with token revocation, admin user management, security headers
 - [ ] React frontend: sign up/log in, dashboard, task list, task detail, new task, profile
 - [ ] Kanban board, real-time updates with SignalR
 - [ ] Smart quick-add (natural-language task entry), export/import
