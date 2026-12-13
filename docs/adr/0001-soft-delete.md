@@ -15,7 +15,8 @@ someone forgets it and a deleted row shows up again.
   from all queries unless `IgnoreQueryFilters()` is used on purpose.
 - Unique indexes (user email, category name) are *filtered* (`[IsDeleted] = 0`), so a deleted user's
   email can be registered again.
-- Foreign keys use `ON DELETE RESTRICT`. The database never cascades a physical delete.
+- Task foreign keys use `ClientNoAction`: the database never cascades a physical delete, and EF Core never
+  nulls the foreign keys of tracked tasks when a related user or category is soft-deleted.
 
 ## Consequences
 - Soft delete happens in one place and is covered by unit tests.

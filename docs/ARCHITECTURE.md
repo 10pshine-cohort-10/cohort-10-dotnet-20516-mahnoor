@@ -96,7 +96,7 @@ erDiagram
 ```
 
 Every table inherits `CreatedAt`, `UpdatedAt`, `IsDeleted` and `DeletedAt` from `BaseEntity`.
-Foreign keys use `ON DELETE RESTRICT` because rows are never physically deleted (see
+Foreign keys use `NO ACTION` in the database and `ClientNoAction` in EF Core, because rows are never physically deleted (see
 [ADR-0001](adr/0001-soft-delete.md)).
 
 ## Authentication flow
