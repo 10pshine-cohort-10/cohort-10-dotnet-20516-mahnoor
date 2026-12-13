@@ -1,4 +1,5 @@
 using System.Globalization;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
 using Serilog;
@@ -40,6 +41,10 @@ try
     builder.Services.AddScoped<IUserService, UserService>();
     builder.Services.AddScoped<AdminSeeder>();
 
+    // Health checks: "live" = process is up, "ready" = database is reachable (used by Docker).
+    builder.Services.AddHealthChecks()
+        .AddDbContextCheck<AppDbContext>("database", tags: ["ready"]);
+
     builder.Services.AddControllers();
     builder.Services.AddOpenApi();
 
@@ -67,11 +72,17 @@ try
         app.MapScalarApiReference(); // API explorer UI at /scalar
     }
 
-    app.UseHttpsRedirection();
+    // Disabled inside Docker, where TLS is terminated outside the container.
+    if (app.Configuration.GetValue("UseHttpsRedirection", true))
+    {
+        app.UseHttpsRedirection();
+    }
     app.UseCors("Frontend");
     app.UseAuthentication();
     app.UseAuthorization();
     app.MapControllers();
+    app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false });
+    app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = check => check.Tags.Contains("ready") });
 
     await app.RunAsync();
 }
