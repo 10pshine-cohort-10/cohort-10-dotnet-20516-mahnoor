@@ -61,6 +61,20 @@ public class GlobalExceptionHandlerTests
     }
 
     [Fact]
+    public async Task ClientNotAcceptingJson_StillGetsMappedStatusCode_AndHandlerReturnsTrue()
+    {
+        var (handler, context) = CreateSut();
+        context.Request.Headers.Accept = "text/plain";
+
+        var handled = await handler.TryHandleAsync(context, new NotFoundException("missing"), CancellationToken.None);
+
+        Assert.True(handled);
+        Assert.Equal(StatusCodes.Status404NotFound, context.Response.StatusCode);
+        var body = await ReadBodyAsync(context);
+        Assert.Equal("missing", body.GetProperty("detail").GetString());
+    }
+
+    [Fact]
     public void Constructor_NullLogger_Throws()
     {
         var services = new ServiceCollection().AddLogging().AddProblemDetails().BuildServiceProvider();

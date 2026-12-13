@@ -1,6 +1,5 @@
 using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Diagnostics;
 using TaskManagement.Api.Entities;
 
 namespace TaskManagement.Api.Data;
@@ -21,16 +20,6 @@ public class AppDbContext : DbContext
     public DbSet<TaskItem> Tasks => Set<TaskItem>();
 
     public DbSet<Category> Categories => Set<Category>();
-
-    protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
-    {
-        ArgumentNullException.ThrowIfNull(optionsBuilder);
-
-        // TaskItem.CreatedByUser is required in the database but intentionally nullable in C#
-        // (a soft-deleted creator is hidden by the query filter while the task stays visible).
-        optionsBuilder.ConfigureWarnings(w =>
-            w.Ignore(CoreEventId.PossibleIncorrectRequiredNavigationWithQueryFilterInteractionWarning));
-    }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

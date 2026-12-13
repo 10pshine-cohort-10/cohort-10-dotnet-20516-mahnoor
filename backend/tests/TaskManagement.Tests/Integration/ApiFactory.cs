@@ -27,6 +27,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         builder.UseSetting("AdminSeed:Email", AdminEmail);
         builder.UseSetting("AdminSeed:Password", AdminPassword);
         builder.UseSetting("UseHttpsRedirection", "false");
+        // All test requests share one client address; raise the limit so the suite is not throttled.
+        builder.UseSetting("RateLimiting:Auth:PermitLimit", "1000");
 
         builder.ConfigureTestServices(services =>
         {

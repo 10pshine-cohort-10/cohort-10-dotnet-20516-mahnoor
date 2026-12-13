@@ -44,10 +44,11 @@ src/TaskManagement.Api/
 
 ```mermaid
 flowchart TB
-    req[HTTP request] --> eh[Exception handler<br/>catches anything below]
-    eh --> rl[Serilog request logging]
-    rl --> cors[CORS: React origin only]
-    cors --> authn[Authentication<br/>validate JWT]
+    req[HTTP request] --> rl[Serilog request logging<br/>records final status code]
+    rl --> eh[Exception handler<br/>catches anything below]
+    eh --> cors[CORS: React origin only]
+    cors --> rate[Rate limiter<br/>auth endpoints: 10/min per IP]
+    rate --> authn[Authentication<br/>validate JWT]
     authn --> authz[Authorization<br/>roles: Admin / User]
     authz --> mvc[Controller<br/>model validation -> 400]
     mvc --> svc[Service<br/>business rules]
@@ -83,7 +84,7 @@ erDiagram
         datetime2 DueDate
         int CategoryId FK
         int AssignedToUserId FK
-        int CreatedByUserId FK
+        int CreatedByUserId FK "optional: creator may be soft-deleted"
         bit IsDeleted
     }
     CATEGORIES {
@@ -124,6 +125,8 @@ sequenceDiagram
 
 - **Registration** always creates the `User` role. The only `Admin` is seeded from configuration at startup.
 - The token carries `sub` (user id), `email`, `name` and `role`.
+- Register/login are rate limited per IP, so password guessing is throttled before BCrypt runs.
+- A race between two registrations with the same email is caught by the unique index and returned as `409`.
 
 ## Cross-cutting concerns
 
@@ -131,7 +134,8 @@ sequenceDiagram
 |---|---|
 | Error handling | `GlobalExceptionHandler` (`IExceptionHandler`) maps `AppException` subclasses to 400/401/403/404/409 and everything else to 500, always as RFC 7807 `ProblemDetails` with a `traceId`. |
 | Validation | Data annotations on DTOs; `[ApiController]` returns `ValidationProblemDetails` (400) automatically. |
-| Logging | Serilog with request logging; application events use `[LoggerMessage]` source-generated methods (EventIds 1xxx startup, 2xxx auth, 9xxx errors). |
+| Rate limiting | Fixed-window limiter per client IP on register/login (configurable, default 10/min). Rejections get `429` ProblemDetails with `Retry-After`. |
+| Logging | Serilog (sinks wrapped in an async sink) with request logging; application events use `[LoggerMessage]` source-generated methods (EventIds 1xxx startup, 2xxx auth, 9xxx errors). |
 | Configuration and secrets | Options pattern with `ValidateOnStart`. Secrets come from user-secrets locally and environment variables in Docker/CI, never from source control. |
 | Health | `/health/live` (process) and `/health/ready` (database reachable). |
 | Code quality | .NET analyzers (Recommended) and code-style rules enforced at build time, warnings treated as errors, `dotnet format` checked in CI. |

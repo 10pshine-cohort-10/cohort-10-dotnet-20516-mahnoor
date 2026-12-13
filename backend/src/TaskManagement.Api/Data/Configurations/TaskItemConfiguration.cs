@@ -8,6 +8,8 @@ public sealed class TaskItemConfiguration : IEntityTypeConfiguration<TaskItem>
 {
     public void Configure(EntityTypeBuilder<TaskItem> builder)
     {
+        ArgumentNullException.ThrowIfNull(builder);
+
         builder.ToTable("Tasks");
 
         builder.Property(t => t.Title).HasMaxLength(200).IsRequired();
@@ -29,7 +31,6 @@ public sealed class TaskItemConfiguration : IEntityTypeConfiguration<TaskItem>
         builder.HasOne(t => t.CreatedByUser)
             .WithMany(u => u.CreatedTasks)
             .HasForeignKey(t => t.CreatedByUserId)
-            .IsRequired()
             .OnDelete(DeleteBehavior.Restrict);
 
         builder.HasIndex(t => t.AssignedToUserId);

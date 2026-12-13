@@ -1,5 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using TaskManagement.Api.DTOs.Auth;
+using TaskManagement.Api.Extensions;
 using TaskManagement.Api.Services;
 
 namespace TaskManagement.Api.Controllers;
@@ -7,6 +9,8 @@ namespace TaskManagement.Api.Controllers;
 [ApiController]
 [Route("api/[controller]")]
 [Produces("application/json")]
+[EnableRateLimiting(RateLimitingExtensions.AuthPolicy)]
+[ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
 public sealed class AuthController : ControllerBase
 {
     private readonly IAuthService _authService;

@@ -22,11 +22,13 @@ public class TaskItem : BaseEntity
 
     public User? AssignedToUser { get; set; }
 
-    public int CreatedByUserId { get; set; }
-
     /// <summary>
-    /// Nullable navigation on purpose: if the creator is soft-deleted the query filter hides them,
-    /// but the task itself must stay visible.
+    /// Always set by the API when a task is created. Optional at the database level on purpose:
+    /// a required relationship to a soft-deletable User would make EF Core use an INNER JOIN, and
+    /// tasks whose creator was soft-deleted would disappear from queries that include the creator.
+    /// As an optional relationship EF uses a LEFT JOIN: the task stays visible and the creator is null.
     /// </summary>
+    public int? CreatedByUserId { get; set; }
+
     public User? CreatedByUser { get; set; }
 }

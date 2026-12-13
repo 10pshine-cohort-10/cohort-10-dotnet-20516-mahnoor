@@ -1,3 +1,4 @@
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using TaskManagement.Api.Data;
 using TaskManagement.Api.DTOs.Auth;
@@ -18,6 +19,7 @@ public interface IAuthService
 public sealed class AuthService : IAuthService
 {
     private const string InvalidCredentialsMessage = "Invalid email or password.";
+    private const string DuplicateEmailMessage = "An account with this email already exists.";
 
     private readonly AppDbContext _db;
     private readonly IPasswordHasher _passwordHasher;
@@ -44,7 +46,7 @@ public sealed class AuthService : IAuthService
 
         if (await _db.Users.AnyAsync(u => u.Email == email, cancellationToken))
         {
-            throw new ConflictException("An account with this email already exists.");
+            throw new ConflictException(DuplicateEmailMessage);
         }
 
         // Self-registration always creates a regular User. Admin is only created by the seeder.
@@ -57,7 +59,17 @@ public sealed class AuthService : IAuthService
         };
 
         _db.Users.Add(user);
-        await _db.SaveChangesAsync(cancellationToken);
+
+        try
+        {
+            await _db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException ex) when (IsUniqueConstraintViolation(ex))
+        {
+            // Two registrations for the same email raced past the check above;
+            // the filtered unique index on Users.Email rejected the second one.
+            throw new ConflictException(DuplicateEmailMessage);
+        }
 
         _logger.UserRegistered(user.Id);
 
@@ -82,6 +94,10 @@ public sealed class AuthService : IAuthService
 
         return CreateResponse(user);
     }
+
+    /// <summary>SQL Server error 2601/2627 = duplicate key in a unique index/constraint.</summary>
+    internal static bool IsUniqueConstraintViolation(DbUpdateException exception) =>
+        exception?.InnerException is SqlException { Number: 2601 or 2627 };
 
     internal static string NormalizeEmail(string email) =>
         (email ?? string.Empty).Trim().ToLowerInvariant();

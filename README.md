@@ -27,12 +27,13 @@ A web-based task management system for organising, assigning and tracking tasks.
 ## Features
 
 **Available now**
-- 🔐 Registration and login with **JWT**, BCrypt password hashing, and **Admin / User** roles
+- 🔐 Registration and login with **JWT**, BCrypt password hashing (enhanced mode), and **Admin / User** roles
   (one Admin seeded from configuration; everyone who registers is a User)
+- 🛡️ **Brute-force protection**: register/login rate limited per IP (10/min, then `429` with `Retry-After`)
 - 🗑️ **Soft delete** everywhere (`IsDeleted` flag + global query filter). Nothing is physically removed
 - 🧱 **Code-first database**: tables are created from code through EF Core migrations, no `CREATE TABLE` scripts
 - 🚨 **Global exception handling**: consistent RFC 7807 `ProblemDetails` errors with trace ids
-- 📝 **Structured logging** with Serilog (console + daily rolling files) and source-generated log events
+- 📝 **Structured logging** with Serilog (async console + daily rolling files) and source-generated log events
 - ❤️ **Health checks**: `/health/live` and `/health/ready` (database)
 - 🐳 **Docker Compose**: SQL Server + API with one command
 - ✅ **CI on every pull request**: format check, build (warnings as errors), unit + integration tests, coverage report

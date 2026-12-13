@@ -31,6 +31,7 @@ try
 
     // Authentication (JWT) + authorization (Admin / User roles).
     builder.Services.AddJwtAuthentication(builder.Configuration);
+    builder.Services.AddAuthRateLimiting(builder.Configuration);
     builder.Services.Configure<AdminSeedOptions>(builder.Configuration.GetSection(AdminSeedOptions.SectionName));
 
     // Application services (dependency injection).
@@ -63,8 +64,10 @@ try
 
     await app.InitializeDatabaseAsync();
 
-    app.UseExceptionHandler();
+    // Request logging wraps the exception handler, so it records the FINAL status code
+    // (e.g. 401/404 from a handled AppException) instead of seeing the raw exception as a 500.
     app.UseSerilogRequestLogging();
+    app.UseExceptionHandler();
 
     if (app.Environment.IsDevelopment())
     {
@@ -78,6 +81,7 @@ try
         app.UseHttpsRedirection();
     }
     app.UseCors("Frontend");
+    app.UseRateLimiter();
     app.UseAuthentication();
     app.UseAuthorization();
     app.MapControllers();
@@ -89,6 +93,7 @@ try
 catch (Exception ex) when (ex is not HostAbortedException)
 {
     Log.Fatal(ex, "Application terminated unexpectedly");
+    Environment.ExitCode = 1;
 }
 finally
 {

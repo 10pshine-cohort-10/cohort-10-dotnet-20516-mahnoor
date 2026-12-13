@@ -7,7 +7,10 @@ The React SPA and the API are separate applications. The brief needs registratio
 role-based access, and the mentors require exactly two roles: `Admin` and `User`.
 
 ## Decision
-- Passwords are hashed with **BCrypt** (salted, adaptive work factor).
+- Passwords are hashed with **BCrypt** in enhanced mode (SHA-384 pre-hash), so long or multi-byte
+  passwords are not truncated at BCrypt's 72-byte limit.
+- Register/login are **rate limited** per client IP (default 10 requests/minute), which throttles
+  brute-force attempts before any password verification happens.
 - On login the API issues a signed **JWT** (HMAC-SHA256) with `sub`, `email`, `name` and `role` claims.
   The SPA sends it as `Authorization: Bearer <token>`.
 - Self-registration always produces the `User` role. A **single Admin** is seeded at startup from
