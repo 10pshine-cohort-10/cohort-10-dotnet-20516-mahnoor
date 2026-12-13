@@ -1,83 +1,94 @@
-# Task Management Tool — Cohort 10 (.NET Fullstack)
+# Task Management Tool
 
-A web-based task management system built with **ASP.NET Core (.NET 10)**, **Entity Framework Core**,
-**SQL Server** and **React.js** for the 10Pearls Shine program.
+[![Backend CI](https://github.com/10pshine-cohort-10/cohort-10-dotnet-20516-mahnoor/actions/workflows/backend-ci.yml/badge.svg)](https://github.com/10pshine-cohort-10/cohort-10-dotnet-20516-mahnoor/actions/workflows/backend-ci.yml)
+![.NET 10](https://img.shields.io/badge/.NET-10-512BD4)
+![EF Core 10](https://img.shields.io/badge/EF%20Core-10-512BD4)
+![SQL Server](https://img.shields.io/badge/SQL%20Server-2022-CC2927)
+![Coverage](https://img.shields.io/badge/line%20coverage-96%25-brightgreen)
 
-## Tech stack
+A web-based task management system for organising, assigning and tracking tasks. It is built with
+**ASP.NET Core (.NET 10)**, **Entity Framework Core**, **SQL Server** and **React.js** for the
+10Pearls Shine program (Cohort 10, .NET Fullstack).
 
-| Layer | Technology |
-|---|---|
-| API | ASP.NET Core Web API (.NET 10, controllers) |
-| Data access | Entity Framework Core 10 (code-first migrations) |
-| Database | SQL Server |
-| Auth | JWT bearer tokens, BCrypt password hashing, `Admin` / `User` roles |
-| Logging | Serilog (console + rolling files) |
-| Tests | xUnit, Moq, EF Core InMemory |
-| Frontend | React.js (coming soon) |
+> **Reviewers:** start with [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (diagrams and code map) and
+> the [Architecture Decision Records](docs/adr/README.md).
 
-## Repository layout
+---
 
-```
-backend/
-  TaskManagement.slnx
-  dotnet-tools.json                 local dotnet-ef tool
-  src/TaskManagement.Api/
-    Controllers/                    HTTP endpoints
-    Data/                           AppDbContext, entity configurations, migrations, seeding
-    DTOs/                           request / response models
-    Entities/                       User, TaskItem, Category, enums
-    Exceptions/                     typed application exceptions
-    Extensions/                     auth + claims helpers
-    Middleware/                     global exception handler
-    Options/                        strongly typed settings (JWT, admin seed)
-    Services/                       business logic (auth, users, tokens, hashing)
-  tests/TaskManagement.Tests/       xUnit tests
-frontend/                           React app (coming soon)
-```
+## Contents
+- [Features](#features)
+- [Quick start (Docker, one command)](#quick-start-docker-one-command)
+- [Local development](#local-development)
+- [API endpoints](#api-endpoints)
+- [Testing and quality](#testing-and-quality)
+- [Project structure](#project-structure)
+- [Roadmap](#roadmap)
 
-## Prerequisites
+## Features
 
-- [.NET 10 SDK](https://dotnet.microsoft.com/download)
-- SQL Server — any of:
-  - SQL Server Express / Developer edition on Windows, or
-  - Docker:
-    ```bash
-    docker run -d --name taskmanagement-sql -e ACCEPT_EULA=Y -e "MSSQL_SA_PASSWORD=<YourStrong!Passw0rd>" -p 1433:1433 mcr.microsoft.com/mssql/server:2022-latest
-    ```
+**Available now**
+- 🔐 Registration and login with **JWT**, BCrypt password hashing, and **Admin / User** roles
+  (one Admin seeded from configuration; everyone who registers is a User)
+- 🗑️ **Soft delete** everywhere (`IsDeleted` flag + global query filter). Nothing is physically removed
+- 🧱 **Code-first database**: tables are created from code through EF Core migrations, no `CREATE TABLE` scripts
+- 🚨 **Global exception handling**: consistent RFC 7807 `ProblemDetails` errors with trace ids
+- 📝 **Structured logging** with Serilog (console + daily rolling files) and source-generated log events
+- ❤️ **Health checks**: `/health/live` and `/health/ready` (database)
+- 🐳 **Docker Compose**: SQL Server + API with one command
+- ✅ **CI on every pull request**: format check, build (warnings as errors), unit + integration tests, coverage report
 
-## Configuration (secrets are never committed)
+**In progress:** see the [Roadmap](#roadmap).
 
-Secrets are kept in [.NET user-secrets](https://learn.microsoft.com/aspnet/core/security/app-secrets)
-on your machine (or environment variables in production). Run these once from `backend/`:
+## Quick start (Docker, one command)
+
+Requires [Docker Desktop](https://www.docker.com/products/docker-desktop/).
 
 ```bash
-# Required: JWT signing key (at least 32 characters). The API will not start without it.
-dotnet user-secrets set "Jwt:Key" "<a-long-random-string-of-at-least-32-characters>" --project src/TaskManagement.Api
+cp .env.example .env        # then edit the values in .env
+docker compose up --build
+```
 
-# Default admin account (created automatically on first start if no admin exists)
+| URL | What |
+|---|---|
+| http://localhost:8080/scalar | Interactive API explorer |
+| http://localhost:8080/health/ready | Readiness check |
+
+Log in with the `ADMIN_EMAIL` / `ADMIN_PASSWORD` you set in `.env`, or register a new user.
+
+## Local development
+
+### Prerequisites
+- [.NET 10 SDK](https://dotnet.microsoft.com/download)
+- SQL Server (Express/Developer on Windows, or only the database from Docker:
+  `docker compose up sqlserver`)
+
+### Configure secrets (one time)
+
+Secrets are kept in [.NET user-secrets](https://learn.microsoft.com/aspnet/core/security/app-secrets)
+and are never committed. Run from `backend/`:
+
+```bash
+dotnet user-secrets set "Jwt:Key" "<random string, at least 32 characters>" --project src/TaskManagement.Api
 dotnet user-secrets set "AdminSeed:Email" "admin@yourdomain.com" --project src/TaskManagement.Api
 dotnet user-secrets set "AdminSeed:Password" "<StrongAdminPassword1>" --project src/TaskManagement.Api
 ```
 
-The default connection string in `appsettings.json` uses Windows authentication against `localhost`.
-If you use Docker / SQL authentication, override it with user-secrets:
+The default connection string uses Windows authentication against `localhost`. For SQL authentication
+(e.g. SQL Server in Docker), override it:
 
 ```bash
 dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Server=localhost,1433;Database=TaskManagementDb;User Id=sa;Password=<YourStrong!Passw0rd>;TrustServerCertificate=True" --project src/TaskManagement.Api
 ```
 
-## Running the API
+### Run
 
 ```bash
 cd backend
 dotnet run --project src/TaskManagement.Api --launch-profile http
 ```
 
-On startup the API **applies EF Core migrations automatically** (tables are created from code — no
-hand-written `CREATE TABLE` scripts) and seeds the default admin.
-
-- API explorer (Development only): `http://localhost:5259/scalar`
-- Sample requests: `src/TaskManagement.Api/TaskManagement.Api.http`
+The API applies pending migrations and seeds the admin on startup. Open `http://localhost:5259/scalar`,
+or use the ready-made requests in `src/TaskManagement.Api/TaskManagement.Api.http`.
 
 ### Database migrations
 
@@ -88,30 +99,71 @@ dotnet ef migrations add <MigrationName> -p src/TaskManagement.Api -o Data/Migra
 dotnet ef database update -p src/TaskManagement.Api
 ```
 
-## API endpoints (so far)
+## API endpoints
 
 | Method | Route | Auth | Description |
 |---|---|---|---|
-| GET | `/api/health` | — | Health check |
-| POST | `/api/auth/register` | — | Register a new account (always role `User`) |
-| POST | `/api/auth/login` | — | Log in, returns JWT access token |
+| POST | `/api/auth/register` | — | Register (always role `User`); returns a JWT |
+| POST | `/api/auth/login` | — | Log in; returns a JWT |
 | GET | `/api/users/me` | Bearer | Current user's profile |
+| GET | `/health/live` | — | Process is running |
+| GET | `/health/ready` | — | Database is reachable |
 
-## Design decisions
+Errors are always `application/problem+json`:
 
-- **Roles:** only `Admin` and `User`. Exactly one admin is seeded from configuration; everyone who
-  registers through the portal becomes a `User`. Admin can never be obtained through registration.
-- **Soft delete:** every table has `IsDeleted` / `DeletedAt`. `AppDbContext` turns `Remove(...)` into an
-  update that sets the flag, and a global query filter hides deleted rows. Unique indexes (user email,
-  category name) only apply to non-deleted rows.
-- **Errors:** an `IExceptionHandler` logs every exception with Serilog and returns RFC 7807
-  `ProblemDetails`. Internal details are never leaked for 500 errors.
-- **Security:** passwords are hashed with BCrypt; login returns the same message for unknown email and
-  wrong password; JWT key and admin credentials come from configuration and are validated at startup.
+```json
+{
+  "title": "Conflict",
+  "status": 409,
+  "detail": "An account with this email already exists.",
+  "instance": "/api/auth/register",
+  "traceId": "00-6c1f...-01"
+}
+```
 
-## Running the tests
+## Testing and quality
 
 ```bash
 cd backend
-dotnet test
+dotnet test                                                     # unit + integration tests
+dotnet test --settings coverage.runsettings --collect:"XPlat Code Coverage"   # with coverage
+dotnet format --verify-no-changes                               # style check (same as CI)
 ```
+
+| Practice | How |
+|---|---|
+| Unit tests | xUnit + Moq + EF Core InMemory: services, token issuing, seeding, soft delete, exception mapping |
+| Integration tests | `WebApplicationFactory`: the real HTTP pipeline (validation, JWT, ProblemDetails) |
+| Static analysis | .NET analyzers (Recommended set) + `.editorconfig`, **warnings are errors** |
+| Reproducible builds | NuGet lock files; CI and Docker restore in locked mode |
+| CI | GitHub Actions: format, build, test, coverage summary, Docker image build |
+
+## Project structure
+
+```
+.
+├── .github/                  CI workflow, pull request template
+├── backend/
+│   ├── src/TaskManagement.Api/      ASP.NET Core Web API  (see docs/ARCHITECTURE.md)
+│   ├── tests/TaskManagement.Tests/  Unit + integration tests
+│   ├── Dockerfile
+│   └── Directory.Build.props        Shared build + analyzer settings
+├── docs/
+│   ├── ARCHITECTURE.md       Diagrams: system, pipeline, ER model, auth flow
+│   └── adr/                  Architecture Decision Records
+├── docker-compose.yml
+└── CONTRIBUTING.md           Branching, commits, PR checklist
+```
+
+## Roadmap
+
+- [x] Project setup, logging, global exception handling
+- [x] Database schema with soft delete (EF Core code-first)
+- [x] Authentication and authorization (JWT, Admin/User)
+- [x] CI pipeline, Docker Compose, integration tests, architecture docs
+- [ ] Task management API: CRUD, assignment, priorities, categories, due dates, search/filter/pagination
+- [ ] Dashboard statistics (per user; all users for Admin) and activity log
+- [ ] React frontend: sign up/log in, dashboard, task list, task detail, new task, profile
+- [ ] Kanban board, real-time updates with SignalR
+- [ ] Smart quick-add (natural-language task entry), export/import
+- [ ] SonarQube analysis

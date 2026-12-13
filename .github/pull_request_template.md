@@ -1,0 +1,19 @@
+## Summary
+<!-- What does this PR change and why? -->
+
+## Changes
+-
+
+## How to test
+<!-- Steps, endpoints or screens a reviewer can use to verify the change. -->
+
+## Screenshots
+<!-- For UI changes. Delete if not applicable. -->
+
+## Checklist
+- [ ] `dotnet format --verify-no-changes`, `dotnet build` and `dotnet test` pass locally
+- [ ] New or changed behaviour is covered by tests
+- [ ] No secrets, `bin/`, `obj/`, `logs/` or `node_modules/` committed
+- [ ] Database changes are made through an EF Core migration
+- [ ] Deletes are soft deletes
+- [ ] README / docs updated where needed

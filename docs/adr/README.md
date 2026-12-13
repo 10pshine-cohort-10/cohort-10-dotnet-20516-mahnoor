@@ -1,0 +1,10 @@
+# Architecture Decision Records
+
+Short documents that capture an important decision, the context behind it and its consequences.
+
+| # | Decision | Status |
+|---|---|---|
+| [0001](0001-soft-delete.md) | Soft delete through a global query filter | Accepted |
+| [0002](0002-jwt-authentication.md) | Stateless JWT authentication with two roles | Accepted |
+| [0003](0003-code-first-migrations.md) | EF Core code-first migrations, applied on startup | Accepted |
+| [0004](0004-single-api-project.md) | Single API project organised by responsibility | Accepted |
