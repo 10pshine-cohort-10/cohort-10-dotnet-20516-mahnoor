@@ -1,0 +1,4 @@
+@baseUrl = http://localhost:5259
+
+### Health check
+GET {{baseUrl}}/api/health
