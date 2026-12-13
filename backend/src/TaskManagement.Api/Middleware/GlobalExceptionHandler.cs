@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using TaskManagement.Api.Exceptions;
+using TaskManagement.Api.Logging;
 
 namespace TaskManagement.Api.Middleware;
 
@@ -34,8 +35,7 @@ public sealed class GlobalExceptionHandler : IExceptionHandler
 
         if (exception is AppException appException)
         {
-            _logger.LogWarning(
-                "Handled {ExceptionType} on {Method} {Path}: {Message}",
+            _logger.HandledException(
                 exception.GetType().Name,
                 httpContext.Request.Method,
                 httpContext.Request.Path,
@@ -50,11 +50,7 @@ public sealed class GlobalExceptionHandler : IExceptionHandler
         }
         else
         {
-            _logger.LogError(
-                exception,
-                "Unhandled exception on {Method} {Path}",
-                httpContext.Request.Method,
-                httpContext.Request.Path);
+            _logger.UnhandledException(exception, httpContext.Request.Method, httpContext.Request.Path);
 
             problem = new ProblemDetails
             {

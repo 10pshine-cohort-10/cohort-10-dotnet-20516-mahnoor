@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using TaskManagement.Api.Entities;
+using TaskManagement.Api.Logging;
 using TaskManagement.Api.Options;
 using TaskManagement.Api.Services;
 
@@ -39,8 +40,7 @@ public sealed class AdminSeeder
 
         if (string.IsNullOrWhiteSpace(_options.Email) || string.IsNullOrWhiteSpace(_options.Password))
         {
-            _logger.LogWarning(
-                "No admin account exists and AdminSeed:Email / AdminSeed:Password are not configured. Skipping admin seeding.");
+            _logger.AdminSeedNotConfigured();
             return;
         }
 
@@ -48,7 +48,7 @@ public sealed class AdminSeeder
 
         if (await _db.Users.AnyAsync(u => u.Email == email, cancellationToken))
         {
-            _logger.LogWarning("Cannot seed admin: a non-admin user already uses the configured admin email.");
+            _logger.AdminSeedEmailTaken();
             return;
         }
 
@@ -61,6 +61,6 @@ public sealed class AdminSeeder
         });
 
         await _db.SaveChangesAsync(cancellationToken);
-        _logger.LogInformation("Default admin account created");
+        _logger.AdminSeeded();
     }
 }
