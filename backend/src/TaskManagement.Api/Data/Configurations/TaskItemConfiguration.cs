@@ -17,21 +17,24 @@ public sealed class TaskItemConfiguration : IEntityTypeConfiguration<TaskItem>
         builder.Property(t => t.Status).HasConversion<string>().HasMaxLength(20).IsRequired();
         builder.Property(t => t.Priority).HasConversion<string>().HasMaxLength(20).IsRequired();
 
-        // Restrict: rows are soft-deleted, so the database should never cascade-delete anything.
+        // ClientNoAction: rows are only ever soft-deleted, so neither the database (NO ACTION) nor
+        // EF Core's change tracker may touch a task's foreign keys when a related user/category is
+        // "deleted". (With Restrict/ClientSetNull, EF nulls the FKs of tracked tasks before our
+        // soft-delete conversion runs, silently losing who created / was assigned the task.)
         builder.HasOne(t => t.Category)
             .WithMany(c => c.Tasks)
             .HasForeignKey(t => t.CategoryId)
-            .OnDelete(DeleteBehavior.Restrict);
+            .OnDelete(DeleteBehavior.ClientNoAction);
 
         builder.HasOne(t => t.AssignedToUser)
             .WithMany(u => u.AssignedTasks)
             .HasForeignKey(t => t.AssignedToUserId)
-            .OnDelete(DeleteBehavior.Restrict);
+            .OnDelete(DeleteBehavior.ClientNoAction);
 
         builder.HasOne(t => t.CreatedByUser)
             .WithMany(u => u.CreatedTasks)
             .HasForeignKey(t => t.CreatedByUserId)
-            .OnDelete(DeleteBehavior.Restrict);
+            .OnDelete(DeleteBehavior.ClientNoAction);
 
         builder.HasIndex(t => t.AssignedToUserId);
         builder.HasIndex(t => t.CreatedByUserId);

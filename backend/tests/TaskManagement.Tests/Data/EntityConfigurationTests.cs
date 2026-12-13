@@ -23,6 +23,6 @@ public class EntityConfigurationTests
             .Single(fk => fk.Properties.Single().Name == nameof(TaskItem.CreatedByUserId));
 
         Assert.False(foreignKey.IsRequired);
-        Assert.Equal(DeleteBehavior.Restrict, foreignKey.DeleteBehavior);
+        Assert.Equal(DeleteBehavior.ClientNoAction, foreignKey.DeleteBehavior);
     }
 }
