@@ -17,6 +17,7 @@ The mentors require database tables to be created **from code**, not with hand-w
 ## Consequences
 - A fresh clone or `docker compose up` always gets the correct schema with no manual SQL.
 - CI compiles the migrations, but the automated tests use the EF Core InMemory provider, which does not
-  run migrations. Migrations are therefore checked against a real SQL Server before each pull request
-  (`dotnet ef database update` plus an end-to-end run of the endpoints).
+  run migrations. When a pull request adds or changes a migration, the contributor applies it to a real
+  SQL Server before opening the PR (`dotnet ef database update`, see CONTRIBUTING.md); the PR template
+  has a checklist item for this.
 - Migrations are reviewed in pull requests like any other code.
