@@ -31,7 +31,8 @@ ci: cache NuGet packages
 Run the same checks as CI (from `backend/`):
 
 ```bash
-dotnet format --verify-no-changes
+dotnet restore --locked-mode
+dotnet format --no-restore --verify-no-changes
 dotnet build --configuration Release
 dotnet test
 ```
