@@ -49,8 +49,11 @@ dropping your existing one:
 ```bash
 dotnet tool restore
 dotnet ef database update -p src/TaskManagement.Api \
-  --connection "Server=localhost,1433;Database=TaskManagementDb_MigrationCheck;User Id=sa;Password=<SA_PASSWORD from .env>;TrustServerCertificate=True"
+  --connection 'Server=localhost,1433;Database=TaskManagementDb_MigrationCheck;User Id=sa;Password=<SA_PASSWORD from .env>;TrustServerCertificate=True'
 ```
+
+Keep the single quotes: inside double quotes the shell would expand characters such as `$` or `!` in the
+password.
 
 Delete the throwaway database afterwards.
 
