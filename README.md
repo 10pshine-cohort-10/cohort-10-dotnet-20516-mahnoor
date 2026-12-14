@@ -60,8 +60,9 @@ Log in with the `ADMIN_EMAIL` / `ADMIN_PASSWORD` you set in `.env`, or register 
 
 ### Prerequisites
 - [.NET 10 SDK](https://dotnet.microsoft.com/download)
-- SQL Server (Express/Developer on Windows, or only the database from Docker:
-  `docker compose up sqlserver`)
+- SQL Server: Express/Developer on Windows, or only the database from Docker. For Docker, first create
+  `.env` as in the [Quick start](#quick-start-docker-one-command) (it sets `SA_PASSWORD`), then run
+  `docker compose up sqlserver` and use the same `SA_PASSWORD` in the connection string below
 
 ### Configure secrets (one time)
 
@@ -78,7 +79,7 @@ The default connection string uses Windows authentication against `localhost`. F
 (e.g. SQL Server in Docker), override it:
 
 ```bash
-dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Server=localhost,1433;Database=TaskManagementDb;User Id=sa;Password=<YourStrong!Passw0rd>;TrustServerCertificate=True" --project src/TaskManagement.Api
+dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Server=localhost,1433;Database=TaskManagementDb;User Id=sa;Password=<SA_PASSWORD from .env>;TrustServerCertificate=True" --project src/TaskManagement.Api
 ```
 
 ### Run
@@ -110,7 +111,8 @@ dotnet ef database update -p src/TaskManagement.Api
 | GET | `/health/live` | — | Process is running |
 | GET | `/health/ready` | — | Database is reachable |
 
-Errors are always `application/problem+json`:
+API errors are always `application/problem+json` (the `/health/*` endpoints are the exception: they
+return the plain health status, e.g. `Healthy` or `Unhealthy`):
 
 ```json
 {

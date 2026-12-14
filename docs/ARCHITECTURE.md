@@ -36,7 +36,8 @@ src/TaskManagement.Api/
 ├── Middleware/       GlobalExceptionHandler (errors -> ProblemDetails)
 ├── Exceptions/       Typed application exceptions mapped to HTTP status codes
 ├── Extensions/       Service registration and ClaimsPrincipal helpers
-├── Options/          Strongly typed, validated configuration (JWT, admin seed)
+├── Options/          Strongly typed configuration: JWT and rate limits are validated on startup;
+│                     the admin seed is optional (the seeder logs a warning and skips it when unset)
 └── Logging/          Source-generated log messages with stable EventIds
 ```
 
@@ -60,7 +61,7 @@ flowchart TB
 
 ```mermaid
 erDiagram
-    USERS ||--o{ TASKS : "creates (CreatedByUserId)"
+    USERS |o--o{ TASKS : "creates (CreatedByUserId)"
     USERS |o--o{ TASKS : "is assigned (AssignedToUserId)"
     CATEGORIES |o--o{ TASKS : "groups (CategoryId)"
 
