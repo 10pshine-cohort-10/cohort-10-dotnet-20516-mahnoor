@@ -1,0 +1,92 @@
+using Microsoft.EntityFrameworkCore;
+using Scalar.AspNetCore;
+using Serilog;
+using TaskManagement.Api.Data;
+using TaskManagement.Api.Extensions;
+using TaskManagement.Api.Middleware;
+using TaskManagement.Api.Options;
+using TaskManagement.Api.Services;
+
+// Bootstrap logger: catches errors that happen before the host is fully built.
+Log.Logger = new LoggerConfiguration()
+    .WriteTo.Console()
+    .CreateBootstrapLogger();
+
+try
+{
+    var builder = WebApplication.CreateBuilder(args);
+
+    // Serilog reads its sinks/levels from the "Serilog" section of appsettings.json.
+    builder.Host.UseSerilog((context, services, configuration) => configuration
+        .ReadFrom.Configuration(context.Configuration)
+        .ReadFrom.Services(services)
+        .Enrich.FromLogContext());
+
+    // EF Core + SQL Server. The connection string lives in configuration, not in code.
+    var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
+        ?? throw new InvalidOperationException("Connection string 'DefaultConnection' is not configured.");
+    builder.Services.AddDbContext<AppDbContext>(options => options.UseSqlServer(connectionString));
+
+    // Authentication (JWT) + authorization (Admin / User roles).
+    builder.Services.AddJwtAuthentication(builder.Configuration);
+    builder.Services.AddAuthRateLimiting(builder.Configuration);
+    builder.Services.Configure<AdminSeedOptions>(builder.Configuration.GetSection(AdminSeedOptions.SectionName));
+
+    // Application services (dependency injection).
+    builder.Services.AddSingleton(TimeProvider.System);
+    builder.Services.AddSingleton<IPasswordHasher, BCryptPasswordHasher>();
+    builder.Services.AddScoped<ITokenService, JwtTokenService>();
+    builder.Services.AddScoped<IAuthService, AuthService>();
+    builder.Services.AddScoped<IUserService, UserService>();
+    builder.Services.AddScoped<AdminSeeder>();
+
+    builder.Services.AddControllers();
+    builder.Services.AddOpenApi();
+
+    // Global exception handling -> ProblemDetails JSON responses.
+    builder.Services.AddProblemDetails();
+    builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+
+    // Allow the React dev server to call the API.
+    var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
+    builder.Services.AddCors(options => options.AddPolicy("Frontend", policy => policy
+        .WithOrigins(allowedOrigins)
+        .AllowAnyHeader()
+        .AllowAnyMethod()));
+
+    var app = builder.Build();
+
+    await app.InitializeDatabaseAsync();
+
+    // Request logging wraps the exception handler, so it records the FINAL status code
+    // (e.g. 401/404 from a handled AppException) instead of seeing the raw exception as a 500.
+    app.UseSerilogRequestLogging();
+    app.UseExceptionHandler();
+
+    if (app.Environment.IsDevelopment())
+    {
+        app.MapOpenApi();
+        app.MapScalarApiReference(); // API explorer UI at /scalar
+    }
+
+    app.UseHttpsRedirection();
+    app.UseCors("Frontend");
+    app.UseRateLimiter();
+    app.UseAuthentication();
+    app.UseAuthorization();
+    app.MapControllers();
+
+    await app.RunAsync();
+}
+catch (Exception ex) when (ex is not HostAbortedException)
+{
+    Log.Fatal(ex, "Application terminated unexpectedly");
+    Environment.ExitCode = 1;
+}
+finally
+{
+    await Log.CloseAndFlushAsync();
+}
+
+/// <summary>Exposed so integration tests can reference the entry point.</summary>
+public partial class Program;

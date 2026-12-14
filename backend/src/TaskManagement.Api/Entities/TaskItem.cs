@@ -1,0 +1,34 @@
+namespace TaskManagement.Api.Entities;
+
+/// <summary>A single task. Named TaskItem to avoid clashing with System.Threading.Tasks.Task.</summary>
+public class TaskItem : BaseEntity
+{
+    public string Title { get; set; } = string.Empty;
+
+    public string? Description { get; set; }
+
+    public TaskItemStatus Status { get; set; } = TaskItemStatus.Pending;
+
+    public TaskPriority Priority { get; set; } = TaskPriority.Medium;
+
+    public DateTime? DueDate { get; set; }
+
+    public int? CategoryId { get; set; }
+
+    public Category? Category { get; set; }
+
+    /// <summary>User the task is assigned to (null = unassigned).</summary>
+    public int? AssignedToUserId { get; set; }
+
+    public User? AssignedToUser { get; set; }
+
+    /// <summary>
+    /// Always set by the API when a task is created. Optional at the database level on purpose:
+    /// a required relationship to a soft-deletable User would make EF Core use an INNER JOIN, and
+    /// tasks whose creator was soft-deleted would disappear from queries that include the creator.
+    /// As an optional relationship EF uses a LEFT JOIN: the task stays visible and the creator is null.
+    /// </summary>
+    public int? CreatedByUserId { get; set; }
+
+    public User? CreatedByUser { get; set; }
+}
