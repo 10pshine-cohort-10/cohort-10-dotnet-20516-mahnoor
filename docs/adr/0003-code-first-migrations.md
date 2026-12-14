@@ -15,5 +15,8 @@ The mentors require database tables to be created **from code**, not with hand-w
 - Reference data (default categories) is seeded with `HasData`, so it is part of the migration.
 
 ## Consequences
-- A fresh clone, `docker compose up` or CI run always gets the correct schema with no manual SQL.
+- A fresh clone or `docker compose up` always gets the correct schema with no manual SQL.
+- CI compiles the migrations, but the automated tests use the EF Core InMemory provider, which does not
+  run migrations. Migrations are therefore checked against a real SQL Server before each pull request
+  (`dotnet ef database update` plus an end-to-end run of the endpoints).
 - Migrations are reviewed in pull requests like any other code.
