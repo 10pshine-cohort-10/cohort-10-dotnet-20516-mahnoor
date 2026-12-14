@@ -107,8 +107,10 @@ The default connection string uses Windows authentication against `localhost`. F
 (e.g. SQL Server in Docker), override it:
 
 ```bash
-dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Server=localhost,1433;Database=TaskManagementDb;User Id=sa;Password=<SA_PASSWORD from .env>;TrustServerCertificate=True" --project src/TaskManagement.Api
+dotnet user-secrets set "ConnectionStrings:DefaultConnection" 'Server=localhost,1433;Database=TaskManagementDb;User Id=sa;Password=<SA_PASSWORD from .env>;TrustServerCertificate=True' --project src/TaskManagement.Api
 ```
+
+Keep the connection string in single quotes, so the shell does not expand `$` or `!` in the password.
 
 ### Run
 
