@@ -38,11 +38,21 @@ dotnet test
 ```
 
 If the pull request adds or changes a migration, also apply it to a real SQL Server (CI tests use an
-in-memory database and do not run migrations):
+in-memory database and do not run migrations). Set up the SQL Server and the connection string as in the
+README's [Local development](README.md#local-development) section first.
+
+Use a **fresh, throwaway database** where the new or edited migration has not been applied yet. EF Core
+records applied migrations by ID, so re-running `database update` on a database that already has an
+edited migration skips it and tests nothing. Point the command at a new database name instead of
+dropping your existing one:
 
 ```bash
-dotnet ef database update -p src/TaskManagement.Api
+dotnet tool restore
+dotnet ef database update -p src/TaskManagement.Api \
+  --connection "Server=localhost,1433;Database=TaskManagementDb_MigrationCheck;User Id=sa;Password=<SA_PASSWORD from .env>;TrustServerCertificate=True"
 ```
+
+Delete the throwaway database afterwards.
 
 Then:
 1. Fill in the pull request template.
