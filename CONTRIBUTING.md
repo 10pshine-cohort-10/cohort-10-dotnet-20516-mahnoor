@@ -37,6 +37,13 @@ dotnet build --configuration Release
 dotnet test
 ```
 
+If the pull request adds or changes a migration, also apply it to a real SQL Server (CI tests use an
+in-memory database and do not run migrations):
+
+```bash
+dotnet ef database update -p src/TaskManagement.Api
+```
+
 Then:
 1. Fill in the pull request template.
 2. Comment `@coderabbitai review` if the automated review did not start.

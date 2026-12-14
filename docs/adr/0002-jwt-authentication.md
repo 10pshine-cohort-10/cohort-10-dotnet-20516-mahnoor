@@ -19,8 +19,9 @@ role-based access, and the mentors require exactly two roles: `Admin` and `User`
   without a key of at least 32 characters.
 - On **login**, an unknown email and a wrong password return the same 401 message, so the login
   endpoint does not reveal which emails are registered. Registration does answer `409` for an email
-  that is already taken (users need to know why sign-up failed); both endpoints are rate limited per
-  IP, which keeps that from being used to check emails in bulk.
+  that is already taken (users need to know why sign-up failed), so it can reveal registered emails.
+  Both endpoints are rate limited per IP (10 requests per minute by default), which slows bulk email
+  checks but does not prevent them over time or from many IPs.
 
 ## Consequences
 - The API is stateless and scales horizontally. No server-side session store is needed.

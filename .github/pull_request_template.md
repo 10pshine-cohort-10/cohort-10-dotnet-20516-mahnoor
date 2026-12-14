@@ -15,5 +15,6 @@
 - [ ] New or changed behaviour is covered by tests
 - [ ] No secrets, `bin/`, `obj/`, `logs/` or `node_modules/` committed
 - [ ] Database changes are made through an EF Core migration
+- [ ] New or changed migrations were applied to a real SQL Server with `dotnet ef database update`
 - [ ] Deletes are soft deletes
 - [ ] README / docs updated where needed
