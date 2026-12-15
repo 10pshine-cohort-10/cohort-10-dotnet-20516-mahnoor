@@ -44,18 +44,32 @@ README's [Local development](README.md#local-development) section first.
 Use a **fresh, throwaway database** where the new or edited migration has not been applied yet. EF Core
 records applied migrations by ID, so re-running `database update` on a database that already has an
 edited migration skips it and tests nothing. Give the check its own database name, so your existing
-database is never touched. In one terminal, from `backend/`:
+database is never touched. In one Bash terminal (on Windows, Git Bash), from `backend/`:
 
 ```bash
 CHECK_DB="TaskManagementDb_Check_$(date +%Y%m%d%H%M%S)"   # a new, unused name
 dotnet tool restore
+```
+
+Then run the command that matches your SQL Server. With the Docker database (SQL authentication):
+
+```bash
 dotnet ef database update -p src/TaskManagement.Api \
   --connection 'Server=localhost,1433;User Id=sa;Password=<SA_PASSWORD from .env>;TrustServerCertificate=True;Database='"$CHECK_DB"
 ```
 
-The password stays in single quotes, so the shell does not expand characters such as `$` or `!` in it;
-only `$CHECK_DB` is expanded. Use the characters that `.env.example` allows (letters, digits and
-`! @ % _ - .`), so the value Compose gives SQL Server is the same one this command sends.
+With a local SQL Server and Windows authentication (the README default; change `Server=` if your
+instance has another name, e.g. `localhost\SQLEXPRESS`):
+
+```bash
+dotnet ef database update -p src/TaskManagement.Api \
+  --connection "Server=localhost;Trusted_Connection=True;TrustServerCertificate=True;Database=$CHECK_DB"
+```
+
+In the SQL authentication command the password stays in single quotes, so the shell does not expand
+characters such as `$` or `!` in it; only `$CHECK_DB` is expanded. Use the characters that
+`.env.example` allows (letters, digits and `! @ % _ - .`), so the value Compose gives SQL Server is the
+same one this command sends.
 
 Then delete that database, in the same terminal so `$CHECK_DB` still holds its name. With the Docker
 database (the password is read inside the container, so you do not type it):
