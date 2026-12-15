@@ -98,6 +98,9 @@ dotnet user-secrets set "ConnectionStrings:DefaultConnection" 'Server=localhost,
 ```
 
 Keep the connection string in single quotes, so the shell does not expand `$` or `!` in the password.
+For the Docker database, choose an `SA_PASSWORD` without `$`, `'`, `"` or `;` (see `.env.example`):
+Compose would expand `$` in `.env`, and the other characters break the quoting. If an existing local
+SQL Server password contains an apostrophe, write each `'` as `'\''` inside the single-quoted string.
 
 ### Run
 

@@ -53,7 +53,8 @@ dotnet ef database update -p src/TaskManagement.Api \
 ```
 
 Keep the single quotes: inside double quotes the shell would expand characters such as `$` or `!` in the
-password.
+password. Use an `SA_PASSWORD` without `$`, `'`, `"` or `;`, as `.env.example` explains, so the value
+Compose gives SQL Server is the same one this command sends.
 
 Delete the throwaway database afterwards.
 
