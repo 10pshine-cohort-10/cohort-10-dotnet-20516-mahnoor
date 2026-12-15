@@ -115,8 +115,10 @@ dotnet user-secrets set "ConnectionStrings:DefaultConnection" 'Server=localhost,
 
 Keep every value in single quotes, as above, so the shell does not expand `$` or `!` in it. Use the
 same characters as in `.env` (letters, digits and `! @ % _ - .`) for the JWT key and the passwords;
-then no value needs escaping. Only if an existing value must contain an apostrophe (for example the
-password of a SQL Server you already have), write each `'` as `'\''` inside the single quotes.
+then no value needs escaping. A password with other characters, such as an apostrophe or `;`, would
+need escaping twice: once for the shell and once inside the connection string. Avoid that: give the SQL
+login a password that follows these rules, or keep the default Windows authentication, which needs no
+password at all.
 
 ### Run
 
