@@ -44,7 +44,7 @@ README's [Local development](README.md#local-development) section first.
 Use a **fresh, throwaway database** where the new or edited migration has not been applied yet. EF Core
 records applied migrations by ID, so re-running `database update` on a database that already has an
 edited migration skips it and tests nothing. Point the command at a new database name instead of
-dropping your existing one:
+dropping your existing one (from `backend/`):
 
 ```bash
 dotnet tool restore
@@ -53,10 +53,17 @@ dotnet ef database update -p src/TaskManagement.Api \
 ```
 
 Keep the single quotes: inside double quotes the shell would expand characters such as `$` or `!` in the
-password. Use an `SA_PASSWORD` without `$`, `'`, `"` or `;`, as `.env.example` explains, so the value
-Compose gives SQL Server is the same one this command sends.
+password. Use an `SA_PASSWORD` without `$`, `'`, `"`, `;` or spaces, as `.env.example` explains, so the
+value Compose gives SQL Server is the same one this command sends.
 
-Delete the throwaway database afterwards.
+Delete the throwaway database afterwards. With the Docker database (run from the repository root; the
+password is read inside the container, so you do not type it):
+
+```bash
+docker compose exec sqlserver bash -c '/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P "$MSSQL_SA_PASSWORD" -Q "DROP DATABASE IF EXISTS TaskManagementDb_MigrationCheck"'
+```
+
+With a local SQL Server, drop it in SQL Server Management Studio or with the same `DROP DATABASE` query.
 
 Then:
 1. Fill in the pull request template.
