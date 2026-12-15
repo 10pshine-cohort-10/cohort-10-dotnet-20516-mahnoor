@@ -60,9 +60,12 @@ A web-based task management system for organising, assigning and tracking tasks.
 Requires [Docker Desktop](https://www.docker.com/products/docker-desktop/).
 
 ```bash
-cp .env.example .env        # then edit the values (the comments list the allowed characters)
+cp .env.example .env        # then edit the values
 docker compose up --build
 ```
+
+In `.env`, use only letters, digits and `! @ % _ - .` in every value (passwords and the JWT key
+included) and write the values unquoted. `.env.example` explains why other characters break.
 
 | URL | What |
 |---|---|
@@ -97,11 +100,10 @@ The default connection string uses Windows authentication against `localhost`. F
 dotnet user-secrets set "ConnectionStrings:DefaultConnection" 'Server=localhost,1433;Database=TaskManagementDb;User Id=sa;Password=<SA_PASSWORD from .env>;TrustServerCertificate=True' --project src/TaskManagement.Api
 ```
 
-Keep every value in single quotes, as above, so the shell does not expand `$` or `!` in it.
-For the Docker database, choose an `SA_PASSWORD` without `$`, `'`, `"`, `;` or spaces (see
-`.env.example`): Compose would expand `$` in `.env`, quotes and `;` break the quoting or the connection
-string, and SqlClient trims spaces at the start and end. If an existing local SQL Server password
-contains an apostrophe, write each `'` as `'\''` inside the single-quoted string.
+Keep every value in single quotes, as above, so the shell does not expand `$` or `!` in it. Use the
+same characters as in `.env` (letters, digits and `! @ % _ - .`) for the JWT key and the passwords;
+then no value needs escaping. Only if an existing value must contain an apostrophe (for example the
+password of a SQL Server you already have), write each `'` as `'\''` inside the single quotes.
 
 ### Run
 
