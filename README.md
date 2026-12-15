@@ -45,7 +45,7 @@ A web-based task management system for organising, assigning and tracking tasks.
 Requires [Docker Desktop](https://www.docker.com/products/docker-desktop/).
 
 ```bash
-cp .env.example .env        # then edit the values in .env
+cp .env.example .env        # then edit the values (the comments list the allowed characters)
 docker compose up --build
 ```
 
@@ -70,9 +70,9 @@ Secrets are kept in [.NET user-secrets](https://learn.microsoft.com/aspnet/core/
 and are never committed. Run from `backend/`:
 
 ```bash
-dotnet user-secrets set "Jwt:Key" "<random string, at least 32 characters>" --project src/TaskManagement.Api
-dotnet user-secrets set "AdminSeed:Email" "admin@yourdomain.com" --project src/TaskManagement.Api
-dotnet user-secrets set "AdminSeed:Password" "<StrongAdminPassword1>" --project src/TaskManagement.Api
+dotnet user-secrets set "Jwt:Key" '<random string, at least 32 characters>' --project src/TaskManagement.Api
+dotnet user-secrets set "AdminSeed:Email" 'admin@yourdomain.com' --project src/TaskManagement.Api
+dotnet user-secrets set "AdminSeed:Password" '<StrongAdminPassword1>' --project src/TaskManagement.Api
 ```
 
 The default connection string uses Windows authentication against `localhost`. For SQL authentication
@@ -82,10 +82,11 @@ The default connection string uses Windows authentication against `localhost`. F
 dotnet user-secrets set "ConnectionStrings:DefaultConnection" 'Server=localhost,1433;Database=TaskManagementDb;User Id=sa;Password=<SA_PASSWORD from .env>;TrustServerCertificate=True' --project src/TaskManagement.Api
 ```
 
-Keep the connection string in single quotes, so the shell does not expand `$` or `!` in the password.
-For the Docker database, choose an `SA_PASSWORD` without `$`, `'`, `"` or `;` (see `.env.example`):
-Compose would expand `$` in `.env`, and the other characters break the quoting. If an existing local
-SQL Server password contains an apostrophe, write each `'` as `'\''` inside the single-quoted string.
+Keep every value in single quotes, as above, so the shell does not expand `$` or `!` in it.
+For the Docker database, choose an `SA_PASSWORD` without `$`, `'`, `"`, `;` or spaces (see
+`.env.example`): Compose would expand `$` in `.env`, quotes and `;` break the quoting or the connection
+string, and SqlClient trims spaces at the start and end. If an existing local SQL Server password
+contains an apostrophe, write each `'` as `'\''` inside the single-quoted string.
 
 ### Run
 
