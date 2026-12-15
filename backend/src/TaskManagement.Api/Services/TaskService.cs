@@ -58,7 +58,12 @@ public sealed class TaskService : ITaskService
     public async Task<PagedResult<TaskDto>> GetTasksAsync(TaskQuery query, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(query);
-        if (query.DueFrom > query.DueTo)
+
+        // Due dates are stored as dates (midnight), so compare whole days: a bound with a time part
+        // must not exclude a task due on that day.
+        var dueFromDate = query.DueFrom?.Date;
+        var dueToDate = query.DueTo?.Date;
+        if (dueFromDate > dueToDate)
         {
             throw new BadRequestException("DueFrom must be on or before DueTo.");
         }
@@ -91,12 +96,12 @@ public sealed class TaskService : ITaskService
             tasks = tasks.Where(t => t.AssignedToUserId == assigneeId);
         }
 
-        if (query.DueFrom is { } dueFrom)
+        if (dueFromDate is { } dueFrom)
         {
             tasks = tasks.Where(t => t.DueDate >= dueFrom);
         }
 
-        if (query.DueTo is { } dueTo)
+        if (dueToDate is { } dueTo)
         {
             tasks = tasks.Where(t => t.DueDate <= dueTo);
         }
@@ -255,9 +260,12 @@ public sealed class TaskService : ITaskService
             throw TaskNotFound(taskId);
         }
 
+        // The visibility check is repeated inside the same query, so access that ends between the
+        // check above and this read cannot return the history.
+        var visibleTasks = VisibleTasks();
         return await _db.ActivityLogs
             .AsNoTracking()
-            .Where(a => a.TaskItemId == taskId)
+            .Where(a => a.TaskItemId == taskId && visibleTasks.Any(t => t.Id == a.TaskItemId))
             .OrderByDescending(a => a.CreatedAt)
             .ThenByDescending(a => a.Id)
             .Select(a => new ActivityDto(

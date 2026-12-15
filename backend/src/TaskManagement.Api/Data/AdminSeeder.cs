@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using TaskManagement.Api.DTOs.Auth;
 using TaskManagement.Api.Entities;
 using TaskManagement.Api.Logging;
 using TaskManagement.Api.Options;
@@ -41,6 +42,13 @@ public sealed class AdminSeeder
         if (string.IsNullOrWhiteSpace(_options.Email) || string.IsNullOrWhiteSpace(_options.Password))
         {
             _logger.AdminSeedNotConfigured();
+            return;
+        }
+
+        if (_options.Password.Length > LoginRequest.MaxPasswordLength)
+        {
+            // Login could never accept this password, so the admin would be locked out.
+            _logger.AdminSeedPasswordTooLong(LoginRequest.MaxPasswordLength);
             return;
         }
 

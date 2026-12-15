@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using TaskManagement.Api.Data;
+using TaskManagement.Api.DTOs.Auth;
 using TaskManagement.Api.Entities;
 using TaskManagement.Api.Options;
 using TaskManagement.Tests.TestHelpers;
@@ -27,6 +28,17 @@ public class AdminSeederTests
         var admin = await db.Users.SingleAsync();
         Assert.Equal(UserRole.Admin, admin.Role);
         Assert.Equal("admin@example.com", admin.Email);
+    }
+
+    [Fact]
+    public async Task Seed_SkipsPasswordThatLoginWouldReject()
+    {
+        await using var db = TestDbContextFactory.Create();
+        var tooLong = "Aa1" + new string('x', LoginRequest.MaxPasswordLength);
+
+        await CreateSut(db, password: tooLong).SeedAsync();
+
+        Assert.False(await db.Users.AnyAsync());
     }
 
     [Theory]

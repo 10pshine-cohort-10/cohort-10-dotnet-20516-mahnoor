@@ -82,6 +82,9 @@ try
     app.UseSerilogRequestLogging();
     app.UseMiddleware<SecurityHeadersMiddleware>();
     app.UseExceptionHandler();
+    // Responses that end with an error status but no body (401/403 from authentication and
+    // authorization, 404 for unknown routes) also get a ProblemDetails body.
+    app.UseStatusCodePages();
 
     if (app.Environment.IsDevelopment())
     {

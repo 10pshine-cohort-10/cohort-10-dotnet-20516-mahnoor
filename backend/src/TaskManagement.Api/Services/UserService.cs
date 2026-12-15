@@ -52,7 +52,7 @@ public sealed class UserService : IUserService
 
         var user = await FindAsync(userId, cancellationToken);
         user.FullName = request.FullName.Trim();
-        await _db.SaveChangesAsync(cancellationToken);
+        await SaveUserChangesAsync(cancellationToken);
 
         return UserDto.FromEntity(user);
     }
@@ -75,7 +75,7 @@ public sealed class UserService : IUserService
 
         user.PasswordHash = _passwordHasher.Hash(request.NewPassword);
         user.TokenVersion++; // every token issued before this moment stops working
-        await _db.SaveChangesAsync(cancellationToken);
+        await SaveUserChangesAsync(cancellationToken);
 
         _logger.PasswordChanged(user.Id);
 
@@ -115,9 +115,26 @@ public sealed class UserService : IUserService
 
         user.TokenVersion++; // sign the user out everywhere
         _db.Users.Remove(user); // soft delete; their tasks keep CreatedByUserId / AssignedToUserId
-        await _db.SaveChangesAsync(cancellationToken);
+        await SaveUserChangesAsync(cancellationToken);
 
         _logger.UserDeleted(user.Id, requestedByUserId);
+    }
+
+    /// <summary>
+    /// Saves a change to a user. <c>TokenVersion</c> is a concurrency token, so when another request
+    /// changed the same account in between (for example a second password change), this save fails
+    /// instead of silently overwriting it.
+    /// </summary>
+    private async Task SaveUserChangesAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await _db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw new ConflictException("This account was changed by another request. Reload and try again.");
+        }
     }
 
     private async Task<User> FindAsync(int userId, CancellationToken cancellationToken) =>

@@ -6,8 +6,11 @@ public sealed record CategoryDto(int Id, string Name, string? Description);
 
 public sealed record SaveCategoryRequest
 {
+    public const int NameMinLength = 2;
+    public const int NameMaxLength = 100;
+
     [Required]
-    [StringLength(100, MinimumLength = 2)]
+    [StringLength(NameMaxLength, MinimumLength = NameMinLength)]
     public string Name { get; init; } = string.Empty;
 
     [StringLength(500)]

@@ -310,7 +310,9 @@ public sealed class TaskServiceTests : IDisposable
     [Fact]
     public async Task UpdateStatus_ReopeningCompletedTask_ClearsCompletedAt()
     {
-        var task = AddTask(_db, "Done", AliceId, status: TaskItemStatus.Completed);
+        var task = AddTask(_db, "Done", AliceId);
+        var done = await _service.UpdateStatusAsync(task.Id, new UpdateTaskStatusRequest { Status = TaskItemStatus.Completed });
+        Assert.NotNull(done.CompletedAt); // precondition: completing the task set CompletedAt
 
         var reopened = await _service.UpdateStatusAsync(task.Id, new UpdateTaskStatusRequest { Status = TaskItemStatus.InProgress });
 
@@ -437,6 +439,21 @@ public sealed class TaskServiceTests : IDisposable
         var result = await _service.GetTasksAsync(new TaskQuery { DueFrom = Today.AddDays(1), DueTo = Today.AddDays(3) });
 
         Assert.Equal(["Start", "End"], result.Items.Select(t => t.Title).Order().Reverse());
+    }
+
+    [Fact]
+    public async Task GetTasks_DueDateBoundsWithTime_CompareWholeDays()
+    {
+        AddTask(_db, "Due tomorrow", AliceId, dueDate: Today.AddDays(1));
+
+        // A time part on either bound must not exclude a task that is due on that day.
+        var result = await _service.GetTasksAsync(new TaskQuery
+        {
+            DueFrom = Today.AddDays(1).AddHours(15),
+            DueTo = Today.AddDays(1).AddHours(9),
+        });
+
+        Assert.Equal("Due tomorrow", Assert.Single(result.Items).Title);
     }
 
     [Fact]

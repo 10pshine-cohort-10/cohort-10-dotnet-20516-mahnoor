@@ -41,6 +41,17 @@ public sealed class CategoryServiceTests : IDisposable
         Assert.Null(all[1].Description);
     }
 
+    [Theory]
+    [InlineData(" a ")]
+    [InlineData("      ")]
+    public async Task CreateAndUpdate_NameTooShortAfterTrimming_IsBadRequest(string name)
+    {
+        var work = await _service.CreateAsync(new SaveCategoryRequest { Name = "Work" });
+
+        await Assert.ThrowsAsync<BadRequestException>(() => _service.CreateAsync(new SaveCategoryRequest { Name = name }));
+        await Assert.ThrowsAsync<BadRequestException>(() => _service.UpdateAsync(work.Id, new SaveCategoryRequest { Name = name }));
+    }
+
     [Fact]
     public async Task Create_DuplicateNameIgnoringCase_IsConflict()
     {

@@ -76,6 +76,57 @@ public sealed class UserServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task ChangePassword_WhenAccountChangedMeanwhile_IsConflict_AndKeepsTheOtherChange()
+    {
+        var databaseName = Guid.NewGuid().ToString();
+        await using var db = TestDbContextFactory.Create(databaseName);
+        SeedUsersAndCategory(db);
+        var stored = await db.Users.SingleAsync(u => u.Id == AliceId);
+        stored.PasswordHash = _hasher.Hash("OldPassword1");
+        await db.SaveChangesAsync();
+        db.ChangeTracker.Clear();
+
+        // While this request checks the password, a second request changes the same account.
+        var hasher = new InterleavingHasher(_hasher, () =>
+        {
+            using var other = TestDbContextFactory.Create(databaseName);
+            other.Users.Single(u => u.Id == AliceId).TokenVersion++;
+            other.SaveChanges();
+        });
+        var service = new UserService(db, hasher, TestJwt.CreateTokenService(), NullLogger<UserService>.Instance);
+
+        await Assert.ThrowsAsync<ConflictException>(() => service.ChangePasswordAsync(AliceId, new ChangePasswordRequest
+        {
+            CurrentPassword = "OldPassword1",
+            NewPassword = "NewPassword2",
+        }));
+
+        await using var check = TestDbContextFactory.Create(databaseName);
+        var alice = await check.Users.SingleAsync(u => u.Id == AliceId);
+        Assert.Equal(1, alice.TokenVersion); // the other request's change survived
+        Assert.Equal(_hasher.Hash("OldPassword1"), alice.PasswordHash); // this request's change was not written
+    }
+
+    /// <summary>Runs <paramref name="onFirstVerify"/> once, in the middle of the first password check.</summary>
+    private sealed class InterleavingHasher(IPasswordHasher inner, Action onFirstVerify) : IPasswordHasher
+    {
+        private bool _done;
+
+        public string Hash(string password) => inner.Hash(password);
+
+        public bool Verify(string password, string passwordHash)
+        {
+            if (!_done)
+            {
+                _done = true;
+                onFirstVerify();
+            }
+
+            return inner.Verify(password, passwordHash);
+        }
+    }
+
+    [Fact]
     public async Task ChangePassword_WrongCurrentPassword_IsBadRequest_AndChangesNothing()
     {
         await Assert.ThrowsAsync<BadRequestException>(() => _service.ChangePasswordAsync(AliceId, new ChangePasswordRequest
