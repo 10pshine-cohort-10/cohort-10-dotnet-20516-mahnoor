@@ -28,6 +28,10 @@ internal static partial class LogMessages
         Message = "Cannot seed admin: a non-admin user already uses the configured admin email.")]
     public static partial void AdminSeedEmailTaken(this ILogger logger);
 
+    [LoggerMessage(EventId = 1013, Level = LogLevel.Warning,
+        Message = "Cannot seed admin: AdminSeed:Password is longer than {MaxLength} characters, which login does not accept.")]
+    public static partial void AdminSeedPasswordTooLong(this ILogger logger, int maxLength);
+
     // 2xxx: authentication
     [LoggerMessage(EventId = 2000, Level = LogLevel.Information, Message = "New user registered with id {UserId}")]
     public static partial void UserRegistered(this ILogger logger, int userId);

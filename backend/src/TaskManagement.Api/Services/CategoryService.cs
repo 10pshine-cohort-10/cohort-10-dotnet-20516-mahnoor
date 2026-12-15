@@ -41,7 +41,7 @@ public sealed class CategoryService : ICategoryService
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        var name = request.Name.Trim();
+        var name = ValidName(request.Name);
         await EnsureNameIsFreeAsync(name, exceptId: null, cancellationToken);
 
         var category = new Category { Name = name, Description = Normalize(request.Description) };
@@ -57,7 +57,7 @@ public sealed class CategoryService : ICategoryService
         ArgumentNullException.ThrowIfNull(request);
 
         var category = await FindAsync(id, cancellationToken);
-        var name = request.Name.Trim();
+        var name = ValidName(request.Name);
         await EnsureNameIsFreeAsync(name, exceptId: id, cancellationToken);
 
         category.Name = name;
@@ -102,6 +102,19 @@ public sealed class CategoryService : ICategoryService
         {
             throw new ConflictException("A category with this name already exists.");
         }
+    }
+
+    /// <summary>Trims the name, then checks the length the trimmed value will be stored with.</summary>
+    private static string ValidName(string? value)
+    {
+        var name = value?.Trim() ?? string.Empty;
+        if (name.Length is < SaveCategoryRequest.NameMinLength or > SaveCategoryRequest.NameMaxLength)
+        {
+            throw new BadRequestException(
+                $"Category name must be between {SaveCategoryRequest.NameMinLength} and {SaveCategoryRequest.NameMaxLength} characters.");
+        }
+
+        return name;
     }
 
     private static string? Normalize(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();

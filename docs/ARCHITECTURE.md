@@ -213,7 +213,7 @@ caller's `permissions`, so the UI never re-implements them. Every change writes 
 
 | Concern | Implementation |
 |---|---|
-| Error handling | `GlobalExceptionHandler` (`IExceptionHandler`) maps `AppException` subclasses to 400/401/403/404/409 and everything else to 500, always as RFC 7807 `ProblemDetails` with a `traceId`. |
+| Error handling | `GlobalExceptionHandler` (`IExceptionHandler`) maps `AppException` subclasses to 400/401/403/404/409 and everything else to 500, always as RFC 7807 `ProblemDetails` with a `traceId`. `UseStatusCodePages` gives a ProblemDetails body to error responses that have none, such as the `401`/`403` from authentication and authorization and the `404` for unknown routes. |
 | Validation | Data annotations on DTOs; `[ApiController]` returns `ValidationProblemDetails` (400) automatically. |
 | Rate limiting | Fixed-window limiter per client IP on register/login (configurable, default 10/min). Rejections get `429` ProblemDetails with `Retry-After`. |
 | Logging | Serilog (sinks wrapped in an async sink) with request logging; application events use `[LoggerMessage]` source-generated methods (EventIds 1xxx startup, 2xxx auth, 3xxx tasks and categories, 9xxx errors). |

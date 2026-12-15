@@ -16,6 +16,7 @@ internal static class ApiClient
 
     public static async Task<(HttpClient Client, AuthResponse Auth)> NewUserAsync(ApiFactory factory, string password = "Password123")
     {
+        ArgumentNullException.ThrowIfNull(factory);
         var client = factory.CreateClient();
         var email = $"user-{Guid.NewGuid():N}@example.com";
 
@@ -30,8 +31,11 @@ internal static class ApiClient
         return await LogInAsync(client, email, password);
     }
 
-    public static Task<(HttpClient Client, AuthResponse Auth)> AdminAsync(ApiFactory factory) =>
-        LogInAsync(factory.CreateClient(), ApiFactory.AdminEmail, ApiFactory.AdminPassword);
+    public static Task<(HttpClient Client, AuthResponse Auth)> AdminAsync(ApiFactory factory)
+    {
+        ArgumentNullException.ThrowIfNull(factory);
+        return LogInAsync(factory.CreateClient(), ApiFactory.AdminEmail, ApiFactory.AdminPassword);
+    }
 
     private static async Task<(HttpClient Client, AuthResponse Auth)> LogInAsync(HttpClient client, string email, string password)
     {

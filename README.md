@@ -177,8 +177,9 @@ dotnet ef database update -p src/TaskManagement.Api
 | GET | `/health/live` | — | Process is running |
 | GET | `/health/ready` | — | Database is reachable |
 
-API errors are always `application/problem+json` (the `/health/*` endpoints are the exception: they
-return the plain health status, e.g. `Healthy` or `Unhealthy`):
+API errors are always `application/problem+json`, including `401` (missing, expired or revoked token),
+`403` (wrong role) and `404` for unknown routes. The `/health/*` endpoints are the exception: they return
+the plain health status, e.g. `Healthy` or `Unhealthy`:
 
 ```json
 {

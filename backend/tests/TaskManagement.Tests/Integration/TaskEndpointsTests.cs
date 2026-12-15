@@ -27,7 +27,9 @@ public sealed class TaskEndpointsTests
         var response = await client.PostAsJsonAsync("/api/tasks", request, ApiClient.Json);
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         Assert.NotNull(response.Headers.Location);
-        return (await response.Content.ReadFromJsonAsync<TaskDto>(ApiClient.Json))!;
+        var task = await response.Content.ReadFromJsonAsync<TaskDto>(ApiClient.Json);
+        Assert.NotNull(task);
+        return task;
     }
 
     [Fact]
@@ -77,6 +79,26 @@ public sealed class TaskEndpointsTests
     }
 
     [Fact]
+    public async Task AuthenticationAndAuthorizationErrors_HaveProblemDetailsBody()
+    {
+        using var anonymous = _factory.CreateClient();
+        var (user, _) = await ApiClient.NewUserAsync(_factory);
+
+        await AssertProblemAsync(await anonymous.GetAsync("/api/tasks"), HttpStatusCode.Unauthorized);
+        await AssertProblemAsync(await user.GetAsync("/api/users"), HttpStatusCode.Forbidden);
+        await AssertProblemAsync(await user.GetAsync("/api/does-not-exist"), HttpStatusCode.NotFound);
+    }
+
+    private static async Task AssertProblemAsync(HttpResponseMessage response, HttpStatusCode expected)
+    {
+        Assert.Equal(expected, response.StatusCode);
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+        var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>();
+        Assert.NotNull(problem);
+        Assert.Equal((int)expected, problem.Status);
+    }
+
+    [Fact]
     public async Task OtherUsersTask_Returns404_AndIsNotListed()
     {
         var (owner, _) = await ApiClient.NewUserAsync(_factory);
@@ -87,7 +109,8 @@ public sealed class TaskEndpointsTests
         Assert.Equal(HttpStatusCode.NotFound, (await stranger.DeleteAsync($"/api/tasks/{task.Id}")).StatusCode);
 
         var list = await stranger.GetFromJsonAsync<PagedResult<TaskDto>>("/api/tasks", ApiClient.Json);
-        Assert.DoesNotContain(list!.Items, t => t.Id == task.Id);
+        Assert.NotNull(list);
+        Assert.DoesNotContain(list.Items, t => t.Id == task.Id);
     }
 
     [Fact]
@@ -144,7 +167,8 @@ public sealed class TaskEndpointsTests
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         var problem = await response.Content.ReadFromJsonAsync<ValidationProblemDetails>();
-        Assert.Contains("Title", problem!.Errors.Keys);
+        Assert.NotNull(problem);
+        Assert.Contains("Title", problem.Errors.Keys);
     }
 
     [Fact]
@@ -176,14 +200,16 @@ public sealed class TaskEndpointsTests
         var created = await admin.PostAsJsonAsync("/api/categories", new SaveCategoryRequest { Name = name });
         Assert.Equal(HttpStatusCode.Created, created.StatusCode);
         var category = await created.Content.ReadFromJsonAsync<CategoryDto>();
+        Assert.NotNull(category);
 
         var duplicate = await admin.PostAsJsonAsync("/api/categories", new SaveCategoryRequest { Name = name.ToUpperInvariant() });
         Assert.Equal(HttpStatusCode.Conflict, duplicate.StatusCode);
 
         var list = await user.GetFromJsonAsync<List<CategoryDto>>("/api/categories");
-        Assert.Contains(list!, c => c.Id == category!.Id);
+        Assert.NotNull(list);
+        Assert.Contains(list, c => c.Id == category.Id);
 
-        var renamed = await admin.PutAsJsonAsync($"/api/categories/{category!.Id}", new SaveCategoryRequest { Name = name + "x" });
+        var renamed = await admin.PutAsJsonAsync($"/api/categories/{category.Id}", new SaveCategoryRequest { Name = name + "x" });
         Assert.Equal(HttpStatusCode.OK, renamed.StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, (await admin.DeleteAsync($"/api/categories/{category.Id}")).StatusCode);
     }
@@ -201,13 +227,14 @@ public sealed class TaskEndpointsTests
         });
         Assert.Equal(HttpStatusCode.OK, change.StatusCode);
         var fresh = await change.Content.ReadFromJsonAsync<AuthResponse>();
+        Assert.NotNull(fresh);
 
         using var withOld = new HttpRequestMessage(HttpMethod.Get, "/api/users/me");
         withOld.Headers.Authorization = new AuthenticationHeaderValue("Bearer", oldToken);
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.SendAsync(withOld)).StatusCode);
 
         using var withNew = new HttpRequestMessage(HttpMethod.Get, "/api/users/me");
-        withNew.Headers.Authorization = new AuthenticationHeaderValue("Bearer", fresh!.Token);
+        withNew.Headers.Authorization = new AuthenticationHeaderValue("Bearer", fresh.Token);
         Assert.Equal(HttpStatusCode.OK, (await client.SendAsync(withNew)).StatusCode);
     }
 
@@ -231,7 +258,8 @@ public sealed class TaskEndpointsTests
         Assert.Equal(HttpStatusCode.Forbidden, forbidden.StatusCode);
 
         var users = await admin.GetFromJsonAsync<List<UserDto>>($"/api/users?search={userAuth.User.Email}");
-        Assert.Equal(userAuth.User.Id, Assert.Single(users!).Id);
+        Assert.NotNull(users);
+        Assert.Equal(userAuth.User.Id, Assert.Single(users).Id);
 
         Assert.Equal(HttpStatusCode.NoContent, (await admin.DeleteAsync($"/api/users/{userAuth.User.Id}")).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await user.GetAsync("/api/users/me")).StatusCode);

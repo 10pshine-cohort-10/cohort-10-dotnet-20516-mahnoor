@@ -32,3 +32,6 @@ In each case the old tokens must stop working immediately, not up to 60 minutes 
 - One indexed primary-key lookup per authenticated request. This is cheap, and it also guarantees
   that a deleted user can never act through an old token.
 - Tokens issued before this change have no `tv` claim and are rejected, so users log in once again.
+- `TokenVersion` is also an EF Core **concurrency token**. If two requests change the same account at
+  the same time (for example two password changes), only the first save succeeds; the other gets `409`
+  instead of silently overwriting it. This needs no schema change, only the model configuration.
