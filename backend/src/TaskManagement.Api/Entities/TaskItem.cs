@@ -35,5 +35,12 @@ public class TaskItem : BaseEntity
     /// <summary>When the task was moved to <see cref="TaskItemStatus.Completed"/> (null otherwise).</summary>
     public DateTime? CompletedAt { get; set; }
 
+    /// <summary>
+    /// Increases by one on every change to the task, including a soft delete (set by
+    /// <c>AppDbContext</c>). It is a concurrency token: a save only succeeds if no other request
+    /// changed the task since it was read.
+    /// </summary>
+    public int Revision { get; set; }
+
     public ICollection<ActivityLog> Activities { get; set; } = new List<ActivityLog>();
 }

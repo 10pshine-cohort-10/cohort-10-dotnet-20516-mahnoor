@@ -17,13 +17,11 @@ public sealed class TaskItemConfiguration : IEntityTypeConfiguration<TaskItem>
         builder.Property(t => t.Status).HasConversion<string>().HasMaxLength(20).IsRequired();
         builder.Property(t => t.Priority).HasConversion<string>().HasMaxLength(20).IsRequired();
 
-        // Permission checks and the activity timeline depend on these values. As concurrency tokens,
-        // a save only succeeds if they still hold the values that were checked: a status change that
-        // races a reassignment, or two status changes at once, give a conflict instead of a write
-        // based on stale state.
-        builder.Property(t => t.Status).IsConcurrencyToken();
-        builder.Property(t => t.AssignedToUserId).IsConcurrencyToken();
-        builder.Property(t => t.CreatedByUserId).IsConcurrencyToken();
+        // Permission checks and the activity timeline depend on the task as it was read. Revision
+        // changes on every write (soft delete included), so a save only succeeds if nobody changed the
+        // task in between: a status change that races a reassignment, an edit or a delete, or two edits
+        // at once, give a conflict instead of a write based on stale state.
+        builder.Property(t => t.Revision).IsConcurrencyToken();
 
         // ClientNoAction: rows are only ever soft-deleted, so neither the database (NO ACTION) nor
         // EF Core's change tracker may touch a task's foreign keys when a related user/category is

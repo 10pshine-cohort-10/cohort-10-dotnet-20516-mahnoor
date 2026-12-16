@@ -33,6 +33,7 @@ services:
       Jwt__Key: ${JWT_KEY:?Set JWT_KEY in .env}
       AdminSeed__Email: ${ADMIN_EMAIL:?Set ADMIN_EMAIL in .env}
       AdminSeed__Password: ${ADMIN_PASSWORD:?Set ADMIN_PASSWORD in .env}
+      AdminSeed__ResetPassword: ${ADMIN_RESET_PASSWORD:-false}
     ports:
       - "127.0.0.1:8080:8080" # loopback only; put a TLS proxy in front before exposing it
     volumes:

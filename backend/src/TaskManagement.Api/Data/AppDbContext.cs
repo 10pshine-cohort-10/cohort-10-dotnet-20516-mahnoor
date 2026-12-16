@@ -64,6 +64,12 @@ public class AppDbContext : DbContext
 
         foreach (var entry in ChangeTracker.Entries<BaseEntity>())
         {
+            // Every change to a task, a soft delete included, moves its revision forward.
+            if (entry.Entity is TaskItem task && entry.State is EntityState.Modified or EntityState.Deleted)
+            {
+                task.Revision++;
+            }
+
             switch (entry.State)
             {
                 case EntityState.Added:

@@ -335,6 +335,71 @@ public sealed class TaskServiceTests : IDisposable
         // provider has no transactions, so that part is checked against a real database instead.
     }
 
+    [Fact]
+    public async Task UpdateStatus_WhenTaskIsDeletedMeanwhile_IsConflict_AndStaysDeleted()
+    {
+        var databaseName = Guid.NewGuid().ToString();
+        await using var db = TestDbContextFactory.Create(databaseName);
+        SeedUsersAndCategory(db);
+        var task = AddTask(db, "To delete", BobId, assignedTo: AliceId);
+
+        // Alice's status change is authorized, then Bob (the creator) deletes the task before her save.
+        var time = new InterleavingTimeProvider(Now, () =>
+        {
+            using var other = TestDbContextFactory.Create(databaseName);
+            other.Tasks.Remove(other.Tasks.Single(t => t.Id == task.Id));
+            other.SaveChanges();
+        });
+        var service = new TaskService(db, new FakeCurrentUser(AliceId), time, NullLogger<TaskService>.Instance);
+
+        await Assert.ThrowsAsync<ConflictException>(() =>
+            service.UpdateStatusAsync(task.Id, new UpdateTaskStatusRequest { Status = TaskItemStatus.Completed }));
+
+        await using var check = TestDbContextFactory.Create(databaseName);
+        var stored = await check.Tasks.IgnoreQueryFilters().SingleAsync(t => t.Id == task.Id);
+        Assert.True(stored.IsDeleted);
+        Assert.Equal(TaskItemStatus.Pending, stored.Status);
+    }
+
+    [Fact]
+    public async Task UpdateTask_WhenTitleIsEditedMeanwhile_IsConflict_AndKeepsTheOtherEdit()
+    {
+        var databaseName = Guid.NewGuid().ToString();
+        await using var db = TestDbContextFactory.Create(databaseName);
+        SeedUsersAndCategory(db);
+        var task = AddTask(db, "Original", AliceId);
+
+        var time = new InterleavingTimeProvider(Now, () =>
+        {
+            using var other = TestDbContextFactory.Create(databaseName);
+            other.Tasks.Single(t => t.Id == task.Id).Title = "Edited by admin";
+            other.SaveChanges();
+        });
+        var service = new TaskService(db, new FakeCurrentUser(AliceId), time, NullLogger<TaskService>.Instance);
+
+        await Assert.ThrowsAsync<ConflictException>(() => service.UpdateTaskAsync(task.Id, new UpdateTaskRequest
+        {
+            Title = "Edited by Alice",
+            Status = TaskItemStatus.Pending,
+            Priority = TaskPriority.Medium,
+            AssignedToUserId = AliceId,
+        }));
+
+        await using var check = TestDbContextFactory.Create(databaseName);
+        Assert.Equal("Edited by admin", (await check.Tasks.SingleAsync(t => t.Id == task.Id)).Title);
+    }
+
+    [Fact]
+    public async Task EveryChange_MovesTheRevisionForward()
+    {
+        var task = AddTask(_db, "Task", AliceId);
+
+        await _service.UpdateStatusAsync(task.Id, new UpdateTaskStatusRequest { Status = TaskItemStatus.InProgress });
+        await _service.DeleteTaskAsync(task.Id);
+
+        Assert.Equal(2, (await _db.Tasks.IgnoreQueryFilters().AsNoTracking().SingleAsync(t => t.Id == task.Id)).Revision);
+    }
+
     /// <summary>Runs the given action once, the first time the service reads the clock.</summary>
     private sealed class InterleavingTimeProvider : TimeProvider
     {

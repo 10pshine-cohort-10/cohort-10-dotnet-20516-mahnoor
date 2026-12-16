@@ -213,10 +213,11 @@ public sealed class TaskService : ITaskService
             task.AssignedToUserId = request.AssignedToUserId;
         }
 
-        ApplyStatus(task, request.Status);
+        var oldStatus = ApplyStatus(task, request.Status);
 
         await SaveTaskChangesAsync(cancellationToken);
         _logger.TaskUpdated(task.Id, _currentUser.UserId);
+        LogStatusChange(task, oldStatus);
 
         return await GetTaskAsync(task.Id, cancellationToken);
     }
@@ -232,8 +233,9 @@ public sealed class TaskService : ITaskService
             throw new ForbiddenException("Only the creator, the assignee or an admin can change the status.");
         }
 
-        ApplyStatus(task, newStatus);
+        var oldStatus = ApplyStatus(task, newStatus);
         await SaveTaskChangesAsync(cancellationToken);
+        LogStatusChange(task, oldStatus);
 
         return await GetTaskAsync(task.Id, cancellationToken);
     }
@@ -278,8 +280,8 @@ public sealed class TaskService : ITaskService
     }
 
     /// <summary>
-    /// Saves a change to an existing task. Status, assignee and creator are concurrency tokens, so if
-    /// another request changed them after this one checked its permissions, nothing is written.
+    /// Saves a change to an existing task. <c>Revision</c> is a concurrency token, so if another request
+    /// changed or deleted the task after this one read it and checked its permissions, nothing is written.
     /// </summary>
     private async Task SaveTaskChangesAsync(CancellationToken cancellationToken)
     {
@@ -345,18 +347,29 @@ public sealed class TaskService : ITaskService
 
     // ---------- helpers ----------
 
-    private void ApplyStatus(TaskItem task, TaskItemStatus newStatus)
+    /// <summary>Changes the status and records it. Returns the old status, or null if nothing changed.</summary>
+    private TaskItemStatus? ApplyStatus(TaskItem task, TaskItemStatus newStatus)
     {
         if (task.Status == newStatus)
         {
-            return;
+            return null;
         }
 
-        AddActivity(task, ActivityAction.StatusChanged, $"Status: {task.Status} → {newStatus}");
-        _logger.TaskStatusChanged(task.Id, task.Status, newStatus, _currentUser.UserId);
+        var oldStatus = task.Status;
+        AddActivity(task, ActivityAction.StatusChanged, $"Status: {oldStatus} → {newStatus}");
 
         task.Status = newStatus;
         task.CompletedAt = newStatus == TaskItemStatus.Completed ? UtcNow : null;
+        return oldStatus;
+    }
+
+    /// <summary>Logged only after the save succeeded, so a rejected write leaves no success event.</summary>
+    private void LogStatusChange(TaskItem task, TaskItemStatus? oldStatus)
+    {
+        if (oldStatus is { } from)
+        {
+            _logger.TaskStatusChanged(task.Id, from, task.Status, _currentUser.UserId);
+        }
     }
 
     private void AddActivity(TaskItem task, ActivityAction action, string details)
