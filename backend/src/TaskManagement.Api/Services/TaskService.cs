@@ -215,7 +215,7 @@ public sealed class TaskService : ITaskService
 
         ApplyStatus(task, request.Status);
 
-        await _db.SaveChangesAsync(cancellationToken);
+        await SaveTaskChangesAsync(cancellationToken);
         _logger.TaskUpdated(task.Id, _currentUser.UserId);
 
         return await GetTaskAsync(task.Id, cancellationToken);
@@ -233,7 +233,7 @@ public sealed class TaskService : ITaskService
         }
 
         ApplyStatus(task, newStatus);
-        await _db.SaveChangesAsync(cancellationToken);
+        await SaveTaskChangesAsync(cancellationToken);
 
         return await GetTaskAsync(task.Id, cancellationToken);
     }
@@ -248,7 +248,7 @@ public sealed class TaskService : ITaskService
 
         AddActivity(task, ActivityAction.Deleted, "Task deleted");
         _db.Tasks.Remove(task); // converted to a soft delete by AppDbContext
-        await _db.SaveChangesAsync(cancellationToken);
+        await SaveTaskChangesAsync(cancellationToken);
 
         _logger.TaskDeleted(task.Id, _currentUser.UserId);
     }
@@ -275,6 +275,22 @@ public sealed class TaskService : ITaskService
                 a.User == null ? null : new UserSummaryDto(a.User.Id, a.User.FullName, a.User.Email),
                 a.CreatedAt))
             .ToListAsync(cancellationToken);
+    }
+
+    /// <summary>
+    /// Saves a change to an existing task. Status, assignee and creator are concurrency tokens, so if
+    /// another request changed them after this one checked its permissions, nothing is written.
+    /// </summary>
+    private async Task SaveTaskChangesAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await _db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw new ConflictException("This task was changed by someone else. Reload it and try again.");
+        }
     }
 
     // ---------- authorization ----------

@@ -34,7 +34,8 @@ public sealed class AdminSeeder
 
     public async Task SeedAsync(CancellationToken cancellationToken = default)
     {
-        if (await _db.Users.AnyAsync(u => u.Role == UserRole.Admin, cancellationToken))
+        var admin = await _db.Users.FirstOrDefaultAsync(u => u.Role == UserRole.Admin, cancellationToken);
+        if (admin is not null && !_options.ResetPassword)
         {
             return;
         }
@@ -54,6 +55,12 @@ public sealed class AdminSeeder
 
         var email = AuthService.NormalizeEmail(_options.Email);
 
+        if (admin is not null)
+        {
+            await ResetAdminPasswordAsync(admin, email, cancellationToken);
+            return;
+        }
+
         if (await _db.Users.AnyAsync(u => u.Email == email, cancellationToken))
         {
             _logger.AdminSeedEmailTaken();
@@ -70,5 +77,21 @@ public sealed class AdminSeeder
 
         await _db.SaveChangesAsync(cancellationToken);
         _logger.AdminSeeded();
+    }
+
+    /// <summary>Recovery path for an admin that cannot log in, e.g. after the login length limit.</summary>
+    private async Task ResetAdminPasswordAsync(User admin, string email, CancellationToken cancellationToken)
+    {
+        if (admin.Email != email)
+        {
+            // Only the admin named in configuration may be reset; never another account.
+            _logger.AdminPasswordResetEmailMismatch();
+            return;
+        }
+
+        admin.PasswordHash = _passwordHasher.Hash(_options.Password!);
+        admin.TokenVersion++; // sign the admin out everywhere
+        await _db.SaveChangesAsync(cancellationToken);
+        _logger.AdminPasswordReset(admin.Id);
     }
 }

@@ -97,6 +97,18 @@ dotnet user-secrets set "AdminSeed:Email" 'admin@yourdomain.com' --project src/T
 dotnet user-secrets set "AdminSeed:Password" '<StrongAdminPassword1>' --project src/TaskManagement.Api
 ```
 
+If the admin can no longer log in (for example because its password is longer than the 128 characters
+login accepts), set a new `AdminSeed:Password` and start the API once with the recovery switch, then
+remove it again:
+
+```bash
+dotnet user-secrets set "AdminSeed:ResetPassword" 'true' --project src/TaskManagement.Api
+dotnet run --project src/TaskManagement.Api --launch-profile http    # resets the password, then stop it
+dotnet user-secrets remove "AdminSeed:ResetPassword" --project src/TaskManagement.Api
+```
+
+Only the admin whose email matches `AdminSeed:Email` is changed, and all of its tokens are revoked.
+
 The default connection string uses Windows authentication against `localhost`. For SQL authentication
 (e.g. SQL Server in Docker), override it:
 
@@ -144,8 +156,8 @@ dotnet ef database update -p src/TaskManagement.Api
 | GET | `/api/tasks` | Bearer | List visible tasks. Query: `search`, `status`, `priority`, `categoryId`, `assignedToUserId` (Admin), `dueFrom`, `dueTo`, `overdue`, `sortBy`, `sortDirection`, `page`, `pageSize` (1–100) |
 | GET | `/api/tasks/{id}` | Bearer | Task detail, including the caller's `permissions` |
 | POST | `/api/tasks` | Bearer | Create a task (Users can only assign to themselves) |
-| PUT | `/api/tasks/{id}` | Creator / Admin | Update every field |
-| PATCH | `/api/tasks/{id}/status` | Creator / Assignee / Admin | Change status only (Kanban) |
+| PUT | `/api/tasks/{id}` | Creator / Admin | Update every field; `409` if the task changed meanwhile |
+| PATCH | `/api/tasks/{id}/status` | Creator / Assignee / Admin | Change status only (Kanban); `409` if the task changed meanwhile |
 | DELETE | `/api/tasks/{id}` | Creator / Admin | Soft delete |
 | GET | `/api/tasks/{id}/activity` | Bearer | Activity timeline, newest first |
 | GET | `/api/dashboard/stats` | Bearer | Dashboard numbers (own tasks; all tasks for Admin) |

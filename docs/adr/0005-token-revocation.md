@@ -35,3 +35,7 @@ In each case the old tokens must stop working immediately, not up to 60 minutes 
 - `TokenVersion` is also an EF Core **concurrency token**. If two requests change the same account at
   the same time (for example two password changes), only the first save succeeds; the other gets `409`
   instead of silently overwriting it. This needs no schema change, only the model configuration.
+- Revocation only works where this check runs. Every instance that serves requests with the same
+  signing key must run a version that has it. During a rolling deployment from a version without it,
+  either finish the rollout before relying on revocation, or rotate the signing key (`Jwt:Key`), which
+  invalidates every existing token at once.
