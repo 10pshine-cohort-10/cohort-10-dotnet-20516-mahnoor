@@ -37,5 +37,7 @@ In each case the old tokens must stop working immediately, not up to 60 minutes 
   instead of silently overwriting it. This needs no schema change, only the model configuration.
 - Revocation only works where this check runs. Every instance that serves requests with the same
   signing key must run a version that has it. During a rolling deployment from a version without it,
-  either finish the rollout before relying on revocation, or rotate the signing key (`Jwt:Key`), which
-  invalidates every existing token at once.
+  an old instance still accepts revoked tokens until they expire, so do not rely on revocation until
+  the rollout is complete. Rotating the signing key (`Jwt:Key`) does not close that gap on its own: it
+  only invalidates old tokens on instances that already use the new key. It is safe once no instance
+  still validates tokens with the old key.

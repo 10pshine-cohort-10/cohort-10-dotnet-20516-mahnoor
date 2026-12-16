@@ -107,7 +107,9 @@ dotnet run --project src/TaskManagement.Api --launch-profile http    # resets th
 dotnet user-secrets remove "AdminSeed:ResetPassword" --project src/TaskManagement.Api
 ```
 
-Only the admin whose email matches `AdminSeed:Email` is changed, and all of its tokens are revoked.
+Only the admin whose email matches `AdminSeed:Email` is changed, and all of its tokens are revoked. With Docker Compose, set
+`ADMIN_RESET_PASSWORD=true` (and the new `ADMIN_PASSWORD`) in `.env`, run `docker compose up -d api`
+once, then set it back to `false`.
 
 The default connection string uses Windows authentication against `localhost`. For SQL authentication
 (e.g. SQL Server in Docker), override it:
@@ -156,8 +158,8 @@ dotnet ef database update -p src/TaskManagement.Api
 | GET | `/api/tasks` | Bearer | List visible tasks. Query: `search`, `status`, `priority`, `categoryId`, `assignedToUserId` (Admin), `dueFrom`, `dueTo`, `overdue`, `sortBy`, `sortDirection`, `page`, `pageSize` (1–100) |
 | GET | `/api/tasks/{id}` | Bearer | Task detail, including the caller's `permissions` |
 | POST | `/api/tasks` | Bearer | Create a task (Users can only assign to themselves) |
-| PUT | `/api/tasks/{id}` | Creator / Admin | Update every field; `409` if the task changed meanwhile |
-| PATCH | `/api/tasks/{id}/status` | Creator / Assignee / Admin | Change status only (Kanban); `409` if the task changed meanwhile |
+| PUT | `/api/tasks/{id}` | Creator / Admin | Update every field; `409` if another request changed or deleted the task while this one was being processed |
+| PATCH | `/api/tasks/{id}/status` | Creator / Assignee / Admin | Change status only (Kanban); `409` in the same case as `PUT` |
 | DELETE | `/api/tasks/{id}` | Creator / Admin | Soft delete |
 | GET | `/api/tasks/{id}/activity` | Bearer | Activity timeline, newest first |
 | GET | `/api/dashboard/stats` | Bearer | Dashboard numbers (own tasks; all tasks for Admin) |
