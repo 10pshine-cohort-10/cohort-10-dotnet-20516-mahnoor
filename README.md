@@ -165,6 +165,7 @@ dotnet ef database update -p src/TaskManagement.Api
 | POST / PUT / DELETE | `/api/categories[/{id}]` | Admin | Manage categories (names are unique, case-insensitive) |
 | GET | `/health/live` | — | Process is running |
 | GET | `/health/ready` | — | Database is reachable |
+| GET | `/api/health` | — | Original JSON health endpoint (`{ status, timeUtc }`), kept for existing monitors; prefer `/health/live` |
 
 API errors are always `application/problem+json`, including `401` (missing, expired or revoked token),
 `403` (wrong role) and `404` for unknown routes. The `/health/*` endpoints are the exception: they return
