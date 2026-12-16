@@ -32,6 +32,14 @@ internal static partial class LogMessages
         Message = "Cannot seed admin: AdminSeed:Password is longer than {MaxLength} characters, which login does not accept.")]
     public static partial void AdminSeedPasswordTooLong(this ILogger logger, int maxLength);
 
+    [LoggerMessage(EventId = 1014, Level = LogLevel.Warning,
+        Message = "Admin {UserId} password was reset from AdminSeed:Password because AdminSeed:ResetPassword is true. Remove the setting now.")]
+    public static partial void AdminPasswordReset(this ILogger logger, int userId);
+
+    [LoggerMessage(EventId = 1015, Level = LogLevel.Warning,
+        Message = "AdminSeed:ResetPassword is true, but AdminSeed:Email does not match the existing admin. Nothing was changed.")]
+    public static partial void AdminPasswordResetEmailMismatch(this ILogger logger);
+
     // 2xxx: authentication
     [LoggerMessage(EventId = 2000, Level = LogLevel.Information, Message = "New user registered with id {UserId}")]
     public static partial void UserRegistered(this ILogger logger, int userId);

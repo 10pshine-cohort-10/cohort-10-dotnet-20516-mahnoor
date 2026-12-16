@@ -1,6 +1,8 @@
 using System.Globalization;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
 using Serilog;
@@ -83,8 +85,20 @@ try
     app.UseMiddleware<SecurityHeadersMiddleware>();
     app.UseExceptionHandler();
     // Responses that end with an error status but no body (401/403 from authentication and
-    // authorization, 404 for unknown routes) also get a ProblemDetails body.
-    app.UseStatusCodePages();
+    // authorization, 404 for unknown routes) also get a ProblemDetails body. It is written as
+    // application/problem+json whatever the Accept header says (also for Accept: text/html).
+    app.UseStatusCodePages(async statusCodeContext =>
+    {
+        var httpContext = statusCodeContext.HttpContext;
+        var problem = new ProblemDetails
+        {
+            Status = httpContext.Response.StatusCode,
+            Title = ReasonPhrases.GetReasonPhrase(httpContext.Response.StatusCode),
+            Instance = httpContext.Request.Path,
+        };
+        problem.Extensions["traceId"] = httpContext.TraceIdentifier;
+        await Results.Problem(problem).ExecuteAsync(httpContext);
+    });
 
     if (app.Environment.IsDevelopment())
     {

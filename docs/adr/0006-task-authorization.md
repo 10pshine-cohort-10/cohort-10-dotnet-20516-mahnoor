@@ -25,6 +25,11 @@ to forget on a new endpoint.
 - Services read the caller through `ICurrentUser`, not `HttpContext`, so all rules are unit-tested
   without HTTP.
 
+- The permission check and the write must see the same task. `Status`, `AssignedToUserId` and
+  `CreatedByUserId` are EF Core concurrency tokens, so a save only succeeds if they still have the
+  values that were checked. A status change that races a reassignment, or two status changes at once,
+  return `409 Conflict` and write nothing, so the activity timeline never records a stale transition.
+
 ## Consequences
 - One place to review and test the rules (`TaskServiceTests`).
 - Controllers stay thin: they only map HTTP to service calls.

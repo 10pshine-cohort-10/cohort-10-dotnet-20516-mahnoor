@@ -308,6 +308,59 @@ public sealed class TaskServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task UpdateStatus_WhenTaskIsReassignedMeanwhile_IsConflict_AndWritesNothing()
+    {
+        var databaseName = Guid.NewGuid().ToString();
+        await using var db = TestDbContextFactory.Create(databaseName);
+        SeedUsersAndCategory(db);
+        var task = AddTask(db, "Shared", BobId, assignedTo: AliceId);
+
+        // Alice (the assignee) passes the permission check; before her save, Bob reassigns the task.
+        var time = new InterleavingTimeProvider(Now, () =>
+        {
+            using var other = TestDbContextFactory.Create(databaseName);
+            other.Tasks.Single(t => t.Id == task.Id).AssignedToUserId = BobId;
+            other.SaveChanges();
+        });
+        var service = new TaskService(db, new FakeCurrentUser(AliceId), time, NullLogger<TaskService>.Instance);
+
+        await Assert.ThrowsAsync<ConflictException>(() =>
+            service.UpdateStatusAsync(task.Id, new UpdateTaskStatusRequest { Status = TaskItemStatus.Completed }));
+
+        await using var check = TestDbContextFactory.Create(databaseName);
+        var stored = await check.Tasks.SingleAsync(t => t.Id == task.Id);
+        Assert.Equal(TaskItemStatus.Pending, stored.Status);
+        Assert.Null(stored.CompletedAt);
+        // The activity row is rolled back with the same transaction on SQL Server. The in-memory
+        // provider has no transactions, so that part is checked against a real database instead.
+    }
+
+    /// <summary>Runs the given action once, the first time the service reads the clock.</summary>
+    private sealed class InterleavingTimeProvider : TimeProvider
+    {
+        private readonly DateTimeOffset _now;
+        private readonly Action _onFirstRead;
+        private bool _done;
+
+        public InterleavingTimeProvider(DateTimeOffset now, Action onFirstRead)
+        {
+            _now = now;
+            _onFirstRead = onFirstRead ?? throw new ArgumentNullException(nameof(onFirstRead));
+        }
+
+        public override DateTimeOffset GetUtcNow()
+        {
+            if (!_done)
+            {
+                _done = true;
+                _onFirstRead();
+            }
+
+            return _now;
+        }
+    }
+
+    [Fact]
     public async Task UpdateStatus_ReopeningCompletedTask_ClearsCompletedAt()
     {
         var task = AddTask(_db, "Done", AliceId);

@@ -87,6 +87,11 @@ public sealed class TaskEndpointsTests
         await AssertProblemAsync(await anonymous.GetAsync("/api/tasks"), HttpStatusCode.Unauthorized);
         await AssertProblemAsync(await user.GetAsync("/api/users"), HttpStatusCode.Forbidden);
         await AssertProblemAsync(await user.GetAsync("/api/does-not-exist"), HttpStatusCode.NotFound);
+
+        // Also when the client asks for HTML.
+        using var htmlRequest = new HttpRequestMessage(HttpMethod.Get, "/api/tasks");
+        htmlRequest.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("text/html"));
+        await AssertProblemAsync(await anonymous.SendAsync(htmlRequest), HttpStatusCode.Unauthorized);
     }
 
     private static async Task AssertProblemAsync(HttpResponseMessage response, HttpStatusCode expected)

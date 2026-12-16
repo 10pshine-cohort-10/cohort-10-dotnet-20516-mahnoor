@@ -107,22 +107,30 @@ public sealed class UserServiceTests : IDisposable
         Assert.Equal(_hasher.Hash("OldPassword1"), alice.PasswordHash); // this request's change was not written
     }
 
-    /// <summary>Runs <paramref name="onFirstVerify"/> once, in the middle of the first password check.</summary>
-    private sealed class InterleavingHasher(IPasswordHasher inner, Action onFirstVerify) : IPasswordHasher
+    /// <summary>Runs the given action once, in the middle of the first password check.</summary>
+    private sealed class InterleavingHasher : IPasswordHasher
     {
+        private readonly IPasswordHasher _inner;
+        private readonly Action _onFirstVerify;
         private bool _done;
 
-        public string Hash(string password) => inner.Hash(password);
+        public InterleavingHasher(IPasswordHasher inner, Action onFirstVerify)
+        {
+            _inner = inner ?? throw new ArgumentNullException(nameof(inner));
+            _onFirstVerify = onFirstVerify ?? throw new ArgumentNullException(nameof(onFirstVerify));
+        }
+
+        public string Hash(string password) => _inner.Hash(password);
 
         public bool Verify(string password, string passwordHash)
         {
             if (!_done)
             {
                 _done = true;
-                onFirstVerify();
+                _onFirstVerify();
             }
 
-            return inner.Verify(password, passwordHash);
+            return _inner.Verify(password, passwordHash);
         }
     }
 
