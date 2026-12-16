@@ -10,7 +10,7 @@ services:
       ACCEPT_EULA: "Y"
       MSSQL_SA_PASSWORD: ${SA_PASSWORD:?Set SA_PASSWORD in .env}
     ports:
-      - "1433:1433"
+      - "127.0.0.1:1433:1433" # loopback only: not reachable from other machines
     volumes:
       - sqlserver-data:/var/opt/mssql
     healthcheck:
@@ -34,7 +34,7 @@ services:
       AdminSeed__Email: ${ADMIN_EMAIL:?Set ADMIN_EMAIL in .env}
       AdminSeed__Password: ${ADMIN_PASSWORD:?Set ADMIN_PASSWORD in .env}
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080" # loopback only; put a TLS proxy in front before exposing it
     volumes:
       - api-logs:/app/logs
 

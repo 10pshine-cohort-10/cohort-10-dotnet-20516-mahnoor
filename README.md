@@ -74,6 +74,10 @@ included) and write the values unquoted. `.env.example` explains why other chara
 
 Log in with the `ADMIN_EMAIL` / `ADMIN_PASSWORD` you set in `.env`, or register a new user.
 
+This setup is for local development. The API (8080) and SQL Server (1433) listen on `127.0.0.1` only,
+so other machines on the network cannot reach them, and the API speaks plain HTTP. To expose it, put a
+reverse proxy with TLS in front of it instead of changing the port bindings.
+
 ## Local development
 
 ### Prerequisites
