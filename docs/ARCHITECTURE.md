@@ -45,7 +45,8 @@ src/TaskManagement.Api/
 
 ```mermaid
 flowchart TB
-    req[HTTP request] --> rl[Serilog request logging<br/>records final status code]
+    req[HTTP request] --> fwd[Forwarded headers<br/>only from ReverseProxy:KnownProxies]
+    fwd --> rl[Serilog request logging<br/>records final status code]
     rl --> eh[Exception handler<br/>catches anything below]
     eh --> cors[CORS: React origin only]
     cors --> rate[Rate limiter<br/>auth endpoints: 10/min per IP]
@@ -136,6 +137,7 @@ sequenceDiagram
 | Error handling | `GlobalExceptionHandler` (`IExceptionHandler`) maps `AppException` subclasses to 400/401/403/404/409 and everything else to 500, always as RFC 7807 `ProblemDetails` with a `traceId`. |
 | Validation | Data annotations on DTOs; `[ApiController]` returns `ValidationProblemDetails` (400) automatically. |
 | Rate limiting | Fixed-window limiter per client IP on register/login (configurable, default 10/min). Rejections get `429` ProblemDetails with `Retry-After`. |
+| Reverse proxy | `X-Forwarded-For` / `X-Forwarded-Proto` are applied only from the IPs in `ReverseProxy:KnownProxies`, one hop deep, so the rate limiter keys on the real client and cannot be steered by a forged header. Empty by default: the headers are ignored. |
 | Logging | Serilog (sinks wrapped in an async sink) with request logging; application events use `[LoggerMessage]` source-generated methods (EventIds 1xxx startup, 2xxx auth, 9xxx errors). |
 | Configuration and secrets | Options pattern with `ValidateOnStart`. Secrets come from user-secrets locally and environment variables in Docker/CI, never from source control. |
 | Health | `/health/live` (process) and `/health/ready` (database reachable). |

@@ -59,9 +59,28 @@ included) and write the values unquoted. `.env.example` explains why other chara
 
 Log in with the `ADMIN_EMAIL` / `ADMIN_PASSWORD` you set in `.env`, or register a new user.
 
+The admin account is created from those values only on the first start, when the database is empty.
+The database lives in a Docker volume, so it survives `docker compose down` and later edits to `.env` do
+not change the existing admin: keep signing in with the values from the first start. If you lose them,
+`docker compose down -v` deletes the volume and every record in it, and the next `docker compose up`
+creates the admin from the current `.env`.
+
 This setup is for local development. The API (8080) and SQL Server (1433) listen on `127.0.0.1` only,
 so other machines on the network cannot reach them, and the API speaks plain HTTP. To expose it, put a
 reverse proxy with TLS in front of it instead of changing the port bindings.
+
+Behind a proxy, every request reaches the API from the proxy's address, so all clients would share one
+login rate-limit bucket. Tell the API which proxy to trust, and it then reads the real client address and
+scheme from the proxy's `X-Forwarded-For` / `X-Forwarded-Proto` headers:
+
+```yaml
+# docker-compose.yml, under api: environment: (use your proxy's IP address as the API sees it)
+ReverseProxy__KnownProxies__0: 10.0.0.5
+```
+
+Only the listed addresses are trusted, and only the last hop (the one your proxy adds) is used, so a
+client cannot choose its own address or rate-limit bucket by sending these headers. With no proxy listed
+(the default) the headers are ignored. A value that is not an IP address stops the API at startup.
 
 ## Local development
 

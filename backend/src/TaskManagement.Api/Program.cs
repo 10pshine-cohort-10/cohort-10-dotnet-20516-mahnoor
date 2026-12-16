@@ -32,6 +32,7 @@ try
     // Authentication (JWT) + authorization (Admin / User roles).
     builder.Services.AddJwtAuthentication(builder.Configuration);
     builder.Services.AddAuthRateLimiting(builder.Configuration);
+    var behindReverseProxy = builder.Services.AddTrustedProxies(builder.Configuration);
     builder.Services.Configure<AdminSeedOptions>(builder.Configuration.GetSection(AdminSeedOptions.SectionName));
 
     // Application services (dependency injection).
@@ -63,6 +64,12 @@ try
     var app = builder.Build();
 
     await app.InitializeDatabaseAsync();
+
+    // First, so the rate limiter, HTTPS redirection and logs see the real client address and scheme.
+    if (behindReverseProxy)
+    {
+        app.UseForwardedHeaders();
+    }
 
     // Request logging wraps the exception handler, so it records the FINAL status code
     // (e.g. 401/404 from a handled AppException) instead of seeing the raw exception as a 500.
