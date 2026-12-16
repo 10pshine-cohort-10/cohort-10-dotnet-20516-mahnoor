@@ -124,6 +124,7 @@ dotnet ef database update -p src/TaskManagement.Api
 | GET | `/api/users/me` | Bearer | Current user's profile |
 | GET | `/health/live` | — | Process is running |
 | GET | `/health/ready` | — | Database is reachable |
+| GET | `/api/health` | — | Original JSON health endpoint (`{ status, timeUtc }`), kept for existing monitors; prefer `/health/live` |
 
 API errors are always `application/problem+json` (the `/health/*` endpoints are the exception: they
 return the plain health status, e.g. `Healthy` or `Unhealthy`):

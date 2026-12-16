@@ -88,6 +88,10 @@ try
     app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false });
     app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = check => check.Tags.Contains("ready") });
 
+    // Kept for monitors that still poll the original endpoint; same JSON as before. Prefer /health/live.
+    app.MapGet("/api/health", (TimeProvider time) => Results.Ok(new { status = "Healthy", timeUtc = time.GetUtcNow().UtcDateTime }))
+        .ExcludeFromDescription();
+
     await app.RunAsync();
 }
 catch (Exception ex) when (ex is not HostAbortedException)
