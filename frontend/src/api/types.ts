@@ -55,3 +55,100 @@ export interface ProblemDetails {
   detail?: string;
   errors?: Record<string, string[]>;
 }
+
+export const TASK_STATUSES = ['Pending', 'InProgress', 'Completed'] as const;
+export type TaskStatus = (typeof TASK_STATUSES)[number];
+
+export const TASK_PRIORITIES = ['Low', 'Medium', 'High', 'Critical'] as const;
+export type TaskPriority = (typeof TASK_PRIORITIES)[number];
+
+export const TASK_SORT_FIELDS = ['CreatedAt', 'DueDate', 'Priority', 'Title', 'Status'] as const;
+export type TaskSortField = (typeof TASK_SORT_FIELDS)[number];
+export type SortDirection = 'Asc' | 'Desc';
+
+export interface UserSummary {
+  id: number;
+  fullName: string;
+  email: string;
+}
+
+export interface CategorySummary {
+  id: number;
+  name: string;
+}
+
+/** What the signed-in user may do with a task, decided by the API. */
+export interface TaskPermissions {
+  canEdit: boolean;
+  canChangeStatus: boolean;
+  canDelete: boolean;
+}
+
+export interface Task {
+  id: number;
+  title: string;
+  description: string | null;
+  status: TaskStatus;
+  priority: TaskPriority;
+  /** Date only; the API sends midnight with no time zone. */
+  dueDate: string | null;
+  isOverdue: boolean;
+  category: CategorySummary | null;
+  assignedTo: UserSummary | null;
+  createdBy: UserSummary | null;
+  createdAt: string;
+  updatedAt: string | null;
+  completedAt: string | null;
+  permissions: TaskPermissions;
+}
+
+export interface Activity {
+  id: number;
+  action: string;
+  details: string;
+  user: UserSummary | null;
+  createdAt: string;
+}
+
+export interface PagedResult<T> {
+  items: T[];
+  page: number;
+  pageSize: number;
+  totalCount: number;
+  totalPages: number;
+  hasNextPage: boolean;
+  hasPreviousPage: boolean;
+}
+
+export interface TaskQuery {
+  search?: string;
+  status?: TaskStatus;
+  priority?: TaskPriority;
+  categoryId?: number;
+  assignedToUserId?: number;
+  overdue?: boolean;
+  sortBy?: TaskSortField;
+  sortDirection?: SortDirection;
+  page?: number;
+  pageSize?: number;
+}
+
+export interface CreateTaskRequest {
+  title: string;
+  description: string | null;
+  priority: TaskPriority;
+  /** yyyy-MM-dd, or null for no due date. */
+  dueDate: string | null;
+  categoryId: number | null;
+  assignedToUserId: number | null;
+}
+
+export interface UpdateTaskRequest extends CreateTaskRequest {
+  status: TaskStatus;
+}
+
+export interface Category {
+  id: number;
+  name: string;
+  description: string | null;
+}

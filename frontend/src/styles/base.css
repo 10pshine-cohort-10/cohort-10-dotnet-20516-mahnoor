@@ -171,6 +171,79 @@ h3 {
 .input[aria-invalid='true'] {
   border-color: var(--coral);
 }
+/* Inputs with an icon or an action button (TextField, PasswordField). */
+.input-wrap {
+  position: relative;
+  display: block;
+}
+.input-wrap > .icon {
+  position: absolute;
+  left: 15px;
+  top: 50%;
+  translate: 0 -50%;
+  width: 18px;
+  height: 18px;
+  color: var(--muted);
+  pointer-events: none;
+  transition: color 0.2s;
+}
+.input-wrap:focus-within > .icon {
+  color: var(--indigo);
+}
+.input.has-icon {
+  padding-left: 44px;
+}
+.input.has-action {
+  padding-right: 72px;
+}
+.input::placeholder {
+  color: color-mix(in srgb, var(--muted) 70%, transparent);
+}
+.input-action {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  translate: 0 -50%;
+  height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--indigo);
+  font-weight: 700;
+  font-size: 13px;
+}
+.input-action:hover {
+  background: var(--soft);
+}
+.caps-warning {
+  font-size: 12.5px;
+  color: var(--amber);
+}
+.rules {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  font-size: 12.5px;
+  font-weight: 500;
+}
+.rules span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: color 0.2s;
+}
+.rules span::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 1.5px solid currentColor;
+  transition: background 0.2s;
+}
+.rules span.ok {
+  color: var(--teal);
+}
 .field-error,
 .form-error {
   color: var(--coral);
@@ -281,4 +354,43 @@ h3 {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+.s-Pending {
+  background: light-dark(#eef0f5, #252b47);
+  color: var(--muted);
+}
+.s-InProgress {
+  background: var(--soft);
+  color: var(--indigo);
+}
+.s-Completed {
+  background: color-mix(in srgb, var(--teal) 14%, transparent);
+  color: var(--teal);
+}
+.select {
+  appearance: none;
+  padding-right: 36px;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--muted) 50%),
+    linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+  background-position:
+    calc(100% - 19px) 50%,
+    calc(100% - 14px) 50%;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+}
+textarea.input {
+  height: auto;
+  min-height: 120px;
+  padding: 12px 14px;
+  resize: vertical;
+  line-height: 1.5;
+}
+.btn-danger {
+  color: var(--coral);
+}
+.btn-danger.btn-primary {
+  background: var(--coral);
+  color: #fff;
+  box-shadow: none;
 }

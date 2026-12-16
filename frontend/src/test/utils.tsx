@@ -3,7 +3,7 @@ import { render } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { vi } from 'vitest';
 import { AppRoutes } from '../App';
-import type { AuthResponse, User } from '../api/types';
+import type { AuthResponse, PagedResult, Task, User } from '../api/types';
 import { AuthProvider } from '../auth/AuthProvider';
 import { saveSession } from '../auth/session';
 
@@ -80,4 +80,47 @@ export function renderApp(path = '/') {
       </MemoryRouter>
     </QueryClientProvider>,
   );
+}
+
+export function makeTask(overrides: Partial<Task> = {}): Task {
+  return {
+    id: 1,
+    title: 'Write the report',
+    description: 'Monthly numbers',
+    status: 'Pending',
+    priority: 'High',
+    dueDate: '2099-01-10T00:00:00',
+    isOverdue: false,
+    category: { id: 3, name: 'Work' },
+    assignedTo: { id: sara.id, fullName: sara.fullName, email: sara.email },
+    createdBy: { id: sara.id, fullName: sara.fullName, email: sara.email },
+    createdAt: '2026-12-10T09:00:00',
+    updatedAt: null,
+    completedAt: null,
+    permissions: { canEdit: true, canChangeStatus: true, canDelete: true },
+    ...overrides,
+  };
+}
+
+export function page(
+  items: Task[],
+  pageNumber = 1,
+  pageSize = 10,
+  totalCount = items.length,
+): PagedResult<Task> {
+  const totalPages = Math.ceil(totalCount / pageSize);
+  return {
+    items,
+    page: pageNumber,
+    pageSize,
+    totalCount,
+    totalPages,
+    hasNextPage: pageNumber < totalPages,
+    hasPreviousPage: pageNumber > 1,
+  };
+}
+
+/** The query string of a request the mock received, as URLSearchParams. */
+export function queryOf(url: string): URLSearchParams {
+  return new URL(url, 'http://localhost').searchParams;
 }

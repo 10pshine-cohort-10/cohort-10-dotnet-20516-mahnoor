@@ -52,10 +52,10 @@ frontend/src/
 ├── api/          Fetch wrapper (token header, ProblemDetails -> ApiError, 401 -> sign out) + typed endpoints
 ├── auth/         Session storage, AuthProvider, useAuth, route guards (RequireAuth, RequireAdmin)
 ├── layout/       App shell: sidebar, top bar, mobile tab bar
-├── pages/        One folder per screen (auth, dashboard, ...)
+├── pages/        One folder per screen (auth, dashboard, tasks: board, list, detail, new/edit)
 ├── components/   Small shared pieces (Icon, Avatar, TextField, PasswordField, ThemeButton)
 ├── theme/        System / Light / Dark appearance
-├── lib/          Pure helpers: validation that mirrors the API, formatting, safe redirects
+├── lib/          Pure helpers: validation that mirrors the API, formatting, safe redirects, task filters <-> URL
 └── styles/       Design tokens (light-dark() colours), base and layout styles
 ```
 
@@ -85,6 +85,11 @@ sequenceDiagram
 | Forms | Client checks mirror the API's data annotations; server field errors are mapped back onto the fields |
 | Accessibility | Labelled fields, `aria-invalid` + error text, skip link, visible focus, reduced-motion support |
 | Appearance | System / Light / Dark through `color-scheme` and `light-dark()` tokens |
+| Task filters | Kept in the address bar (`/tasks?status=Pending&priority=High`), so the dashboard can link to them and Back works. Unknown or malformed values are dropped, never sent on |
+| Task board | One request per status column. Cards move by drag and drop, or by the menu on each card for keyboard and touch users. Only tasks the API marks `canChangeStatus` can move |
+| Changes and conflicts | After any change the task, the lists and the dashboard are refetched. A `409` from the API is shown as "someone else changed this task", and the screen reloads it |
+| Editing | The form remembers the version (`updatedAt`) it was opened on and checks it again just before saving, so it never overwrites a change made meanwhile. The API's own `409` covers changes that land at the same moment |
+| Buttons by permission | Edit, Delete and status controls follow the `permissions` object the API sends with each task |
 
 ## Request pipeline
 
