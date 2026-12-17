@@ -137,7 +137,8 @@ sequenceDiagram
 | Error handling | `GlobalExceptionHandler` (`IExceptionHandler`) maps `AppException` subclasses to 400/401/403/404/409 and everything else to 500, always as RFC 7807 `ProblemDetails` with a `traceId`. |
 | Validation | Data annotations on DTOs; `[ApiController]` returns `ValidationProblemDetails` (400) automatically. |
 | Rate limiting | Fixed-window limiter per client IP on register/login (configurable, default 10/min). Rejections get `429` ProblemDetails with `Retry-After`. |
-| Reverse proxy | `X-Forwarded-For` / `X-Forwarded-Proto` are applied only from the IPs in `ReverseProxy:KnownProxies`, one hop deep, so the rate limiter keys on the real client and cannot be steered by a forged header. Empty by default: the headers are ignored. |
+| Reverse proxy | `X-Forwarded-For` / `X-Forwarded-Proto` are applied only from the IPs in `ReverseProxy:KnownProxies`, one hop deep. The rate limiter then keys on the real client, **provided the proxy replaces the client's `X-Forwarded-For` or appends the address it observed** (README, "Quick start"); a proxy that passes the header on unchanged would let clients pick their own bucket. Empty by default: the headers are ignored. |
+| Database access | In Docker the API connects as `taskora_app`, created by the `db-init` service with `db_datareader`, `db_datawriter` and `db_ddladmin` on `TaskManagementDb` only (enough for queries and startup migrations). `sa` is used only to create that login and for the health check. |
 | Logging | Serilog (sinks wrapped in an async sink) with request logging; application events use `[LoggerMessage]` source-generated methods (EventIds 1xxx startup, 2xxx auth, 9xxx errors). |
 | Configuration and secrets | Options pattern with `ValidateOnStart`. Secrets come from user-secrets locally and environment variables in Docker/CI, never from source control. |
 | Health | `/health/live` (process) and `/health/ready` (database reachable). |
