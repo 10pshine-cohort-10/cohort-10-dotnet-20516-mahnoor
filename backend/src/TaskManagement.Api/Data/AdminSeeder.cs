@@ -1,6 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using TaskManagement.Api.DTOs.Auth;
 using TaskManagement.Api.Entities;
+using TaskManagement.Api.Logging;
 using TaskManagement.Api.Options;
 using TaskManagement.Api.Services;
 
@@ -32,23 +34,36 @@ public sealed class AdminSeeder
 
     public async Task SeedAsync(CancellationToken cancellationToken = default)
     {
-        if (await _db.Users.AnyAsync(u => u.Role == UserRole.Admin, cancellationToken))
+        var admin = await _db.Users.FirstOrDefaultAsync(u => u.Role == UserRole.Admin, cancellationToken);
+        if (admin is not null && !_options.ResetPassword)
         {
             return;
         }
 
         if (string.IsNullOrWhiteSpace(_options.Email) || string.IsNullOrWhiteSpace(_options.Password))
         {
-            _logger.LogWarning(
-                "No admin account exists and AdminSeed:Email / AdminSeed:Password are not configured. Skipping admin seeding.");
+            _logger.AdminSeedNotConfigured();
+            return;
+        }
+
+        if (_options.Password.Length > LoginRequest.MaxPasswordLength)
+        {
+            // Login could never accept this password, so the admin would be locked out.
+            _logger.AdminSeedPasswordTooLong(LoginRequest.MaxPasswordLength);
             return;
         }
 
         var email = AuthService.NormalizeEmail(_options.Email);
 
+        if (admin is not null)
+        {
+            await ResetAdminPasswordAsync(admin, email, cancellationToken);
+            return;
+        }
+
         if (await _db.Users.AnyAsync(u => u.Email == email, cancellationToken))
         {
-            _logger.LogWarning("Cannot seed admin: a non-admin user already uses the configured admin email.");
+            _logger.AdminSeedEmailTaken();
             return;
         }
 
@@ -61,6 +76,22 @@ public sealed class AdminSeeder
         });
 
         await _db.SaveChangesAsync(cancellationToken);
-        _logger.LogInformation("Default admin account created");
+        _logger.AdminSeeded();
+    }
+
+    /// <summary>Recovery path for an admin that cannot log in, e.g. after the login length limit.</summary>
+    private async Task ResetAdminPasswordAsync(User admin, string email, CancellationToken cancellationToken)
+    {
+        if (admin.Email != email)
+        {
+            // Only the admin named in configuration may be reset; never another account.
+            _logger.AdminPasswordResetEmailMismatch();
+            return;
+        }
+
+        admin.PasswordHash = _passwordHasher.Hash(_options.Password!);
+        admin.TokenVersion++; // sign the admin out everywhere
+        await _db.SaveChangesAsync(cancellationToken);
+        _logger.AdminPasswordReset(admin.Id);
     }
 }

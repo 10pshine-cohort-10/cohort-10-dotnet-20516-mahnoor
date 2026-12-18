@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using TaskManagement.Api.Logging;
 
 namespace TaskManagement.Api.Data;
 
@@ -15,9 +16,9 @@ public static class DatabaseInitializer
 
         if (db.Database.IsRelational() && app.Configuration.GetValue("Database:ApplyMigrationsOnStartup", true))
         {
-            logger.LogInformation("Applying database migrations...");
+            logger.ApplyingMigrations();
             await db.Database.MigrateAsync(cancellationToken);
-            logger.LogInformation("Database is up to date");
+            logger.DatabaseUpToDate();
         }
 
         var seeder = scope.ServiceProvider.GetRequiredService<AdminSeeder>();

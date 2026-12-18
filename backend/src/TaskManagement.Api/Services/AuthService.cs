@@ -5,6 +5,7 @@ using TaskManagement.Api.DTOs.Auth;
 using TaskManagement.Api.DTOs.Users;
 using TaskManagement.Api.Entities;
 using TaskManagement.Api.Exceptions;
+using TaskManagement.Api.Logging;
 
 namespace TaskManagement.Api.Services;
 
@@ -70,7 +71,7 @@ public sealed class AuthService : IAuthService
             throw new ConflictException(DuplicateEmailMessage);
         }
 
-        _logger.LogInformation("New user registered with id {UserId}", user.Id);
+        _logger.UserRegistered(user.Id);
 
         return CreateResponse(user);
     }
@@ -85,11 +86,11 @@ public sealed class AuthService : IAuthService
         // Same message for "no such user" and "wrong password" so attackers cannot discover valid emails.
         if (user is null || !_passwordHasher.Verify(request.Password, user.PasswordHash))
         {
-            _logger.LogWarning("Failed login attempt");
+            _logger.LoginFailed();
             throw new UnauthorizedException(InvalidCredentialsMessage);
         }
 
-        _logger.LogInformation("User {UserId} logged in", user.Id);
+        _logger.UserLoggedIn(user.Id);
 
         return CreateResponse(user);
     }

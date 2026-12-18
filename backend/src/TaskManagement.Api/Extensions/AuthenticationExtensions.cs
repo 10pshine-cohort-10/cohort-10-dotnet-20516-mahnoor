@@ -2,7 +2,10 @@ using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
+using TaskManagement.Api.Data;
+using TaskManagement.Api.Logging;
 using TaskManagement.Api.Options;
+using TaskManagement.Api.Security;
 using TaskManagement.Api.Services;
 
 namespace TaskManagement.Api.Extensions;
@@ -43,6 +46,23 @@ public static class AuthenticationExtensions
                     ClockSkew = TimeSpan.FromMinutes(1),
                     NameClaimType = AuthClaimTypes.Name,
                     RoleClaimType = AuthClaimTypes.Role,
+                };
+
+                // Reject tokens of deleted users, tokens issued before a password change, and stale roles.
+                bearer.Events = new JwtBearerEvents
+                {
+                    OnTokenValidated = async context =>
+                    {
+                        var db = context.HttpContext.RequestServices.GetRequiredService<AppDbContext>();
+                        if (context.Principal is null
+                            || !await TokenRevocationValidator.IsTokenStillValidAsync(context.Principal, db, context.HttpContext.RequestAborted))
+                        {
+                            context.HttpContext.RequestServices.GetRequiredService<ILoggerFactory>()
+                                .CreateLogger(nameof(TokenRevocationValidator))
+                                .RevokedTokenRejected();
+                            context.Fail("The access token has been revoked.");
+                        }
+                    },
                 };
             });
 

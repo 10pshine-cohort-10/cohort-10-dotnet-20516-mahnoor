@@ -1,0 +1,43 @@
+# ADR-0005: Revoke JWTs with a per-user token version
+
+**Status:** Accepted
+
+## Context
+JWTs are self-contained: once issued, a token is accepted until it expires
+([ADR-0002](0002-jwt-authentication.md)). That is not acceptable for a few events:
+
+- a user **changes their password** (for example because they think it leaked),
+- an Admin **deletes a user**,
+- a user's **role changes**.
+
+In each case the old tokens must stop working immediately, not up to 60 minutes later.
+
+## Decision
+- `User` has an integer **`TokenVersion`** column. Every issued token carries it as the `tv` claim.
+- After the signature and lifetime are validated, `JwtBearerEvents.OnTokenValidated` runs
+  `TokenRevocationValidator`, which reads one row by primary key and rejects the token (401) when:
+  - the user no longer exists (soft-deleted),
+  - `tv` differs from the stored `TokenVersion`, or
+  - the `role` claim differs from the stored role.
+- Changing the password and deleting a user increment `TokenVersion`. The password-change endpoint
+  returns a **new token**, so the current session continues while every other session is signed out.
+
+## Alternatives considered
+- **Token deny-list** (store revoked `jti` values): needs storage that grows with every revocation and
+  a clean-up job. A version number per user does the same with one column.
+- **Very short tokens + refresh tokens**: still leaves a window, and adds a second token type. It can
+  be added later on top of this design.
+
+## Consequences
+- One indexed primary-key lookup per authenticated request. This is cheap, and it also guarantees
+  that a deleted user can never act through an old token.
+- Tokens issued before this change have no `tv` claim and are rejected, so users log in once again.
+- `TokenVersion` is also an EF Core **concurrency token**. If two requests change the same account at
+  the same time (for example two password changes), only the first save succeeds; the other gets `409`
+  instead of silently overwriting it. This needs no schema change, only the model configuration.
+- Revocation only works where this check runs. Every instance that serves requests with the same
+  signing key must run a version that has it. During a rolling deployment from a version without it,
+  an old instance still accepts revoked tokens until they expire, so do not rely on revocation until
+  the rollout is complete. Rotating the signing key (`Jwt:Key`) does not close that gap on its own: it
+  only invalidates old tokens on instances that already use the new key. It is safe once no instance
+  still validates tokens with the old key.
