@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
-using TaskManagement.Api.Extensions;
 using TaskManagement.Api.DTOs.Auth;
+using TaskManagement.Api.Extensions;
 using TaskManagement.Api.Services;
 
 namespace TaskManagement.Api.Controllers;
