@@ -1,0 +1,148 @@
+{
+  "scannerProperties": [
+    {
+      "key": "sonar.scanner.app",
+      "value": "ScannerMSBuild"
+    },
+    {
+      "key": "sonar.scanner.appVersion",
+      "value": "12.2"
+    },
+    {
+      "key": "sonar.scanner.bootstrapStartTime",
+      "value": "1797698247000"
+    },
+    {
+      "key": "sonar.projectKey",
+      "value": "taskora-backend"
+    },
+    {
+      "key": "sonar.projectName",
+      "value": "Taskora backend"
+    },
+    {
+      "key": "sonar.working.directory",
+      "value": "/home/user/cohort-10-dotnet-20516-mahnoor/backend/.sonarqube/out/.sonar"
+    },
+    {
+      "key": "sonar.projectBaseDir",
+      "value": "/home/user/cohort-10-dotnet-20516-mahnoor/backend"
+    },
+    {
+      "key": "sonar.pullrequest.cache.basepath",
+      "value": "/home/user/cohort-10-dotnet-20516-mahnoor/backend"
+    },
+    {
+      "key": "sonar.sources",
+      "value": "/home/user/cohort-10-dotnet-20516-mahnoor/backend/dotnet-tools.json,/home/user/cohort-10-dotnet-20516-mahnoor/backend/Dockerfile"
+    },
+    {
+      "key": "sonar.tests",
+      "value": ""
+    },
+    {
+      "key": "sonar.modules",
+      "value": "B4CDE7A2-FFA6-3E3A-1A77-776589C98A7E,E3066E8D-8CB4-4A0E-BDB1-06F41CFA3B4E"
+    },
+    {
+      "key": "B4CDE7A2-FFA6-3E3A-1A77-776589C98A7E.sonar.projectKey",
+      "value": "taskora-backend:B4CDE7A2-FFA6-3E3A-1A77-776589C98A7E"
+    },
+    {
+      "key": "B4CDE7A2-FFA6-3E3A-1A77-776589C98A7E.sonar.projectName",
+      "value": "TaskManagement.Api"
+    },
+    {
+      "key": "B4CDE7A2-FFA6-3E3A-1A77-776589C98A7E.sonar.projectBaseDir",
+      "value": "/home/user/cohort-10-dotnet-20516-mahnoor/backend/src/TaskManagement.Api"
+    },
+    {
+      "key": "B4CDE7A2-FFA6-3E3A-1A77-776589C98A7E.sonar.working.directory",
+      "value": "/home/user/cohort-10-dotnet-20516-mahnoor/backend/.sonarqube/out/.sonar/mod0"
+    },
+    {
+      "key": "B4CDE7A2-FFA6-3E3A-1A77-776589C98A7E.sonar.sourceEncoding",
+      "value": "utf-8"
+    },
+    {
+      "key": "B4CDE7A2-FFA6-3E3A-1A77-776589C98A7E.sonar.tests",
+      "value": ""
+    },
+    {
+      "key": "B4CDE7A2-FFA6-3E3A-1A77-776589C98A7E.sonar.sources",
+      "value": "/home/user/cohort-10-dotnet-20516-mahnoor/backend/src/TaskManagement.Api/Controllers/AuthController.cs,/home/user/cohort-10-dotnet-20516-mahnoor/backend/src/TaskManagement.Api/Controllers/CategoriesController.cs,/home/user/cohort-10-dotnet-20516-mahnoor/backend/src/TaskManagement.Api/Controllers/DashboardController.cs,/home/user/cohort-10-dotnet-20516-mahnoor/backend/src/TaskManagement.Api/Controllers/TasksController.cs,/home/user/cohort-10-dotnet-20516-mahnoor/backend/src/TaskManagement.Api/Controllers/UsersController.cs,/home/user/cohort-10-dotnet-20516-mahnoor/backend/src/TaskManagement.Api/Data/AdminSeeder.cs,/home/user/cohort-10-dotnet-20516-mahnoor/backend/src/TaskManagement.Api/Data/AppDbContext.cs,/home/user/cohort-10-dotnet-20516-mahnoor/backend/src/TaskManagement.Api/Data/Configurations/ActivityLogConfiguration.cs,/home/user/cohort-10-dotnet-20516-mahnoor/backend/src/TaskManagement.Api/Data/Configurations/CategoryConfiguration.cs,/home/user/cohort-10-dotnet-20516-mahnoor/backend/src/TaskManagement.Api/Data/Configurations/TaskItemConfiguration.cs,/home/user/cohort-10-dotnet-20516-mahnoor/backend/src/TaskManagement.Api/Data/Configurations/UserConfiguration.cs,/home/user/cohort-10-dotnet-20516-mahnoor/backend/src/TaskManagement.Api/Data/DatabaseInitializer.cs,/home/user/cohort-10-dotnet-20516-mahnoor/backend/src/TaskManagement.Api/Data/Migrations/20261213083759_InitialCreate.cs,/home/user/cohort-10-dotnet-20516-mahnoor/backend/src/TaskManagement.Api/Data/Migrations/20261213083759_InitialCreate.Designer.cs,/home/user/cohort-10-dotnet-20516-mahnoor/backend/src/TaskManagement.Api/Data/Migrations/20261213100016_PreserveTaskForeignKeysOnSoftDelete.cs,/home/user/cohort-10-dotnet-20516-mahnoor/backend/src/TaskManagement.Api/Data/Migrations/20261213100016_PreserveTaskForeignKeysOnSoftDelete.Designer.cs,/home/user/cohort-10-dotnet-20516-mahnoor/backend/src/TaskManagement.Api/Data/Migrations/20261213130432_AddTaskActivityAndTokenVersion.cs,/home/user/cohort-10-dotnet-20516-mahnoor/backend/src/TaskManagement.Api/Data/Migrations/20261213130432_AddTaskActivityAndTokenVersion.Designer.cs,/home/user/cohort-10-dotnet-20516-mahnoor/backend/src/TaskManagement.Api/Data/Migrations/20261216170506_AddTaskRevision.cs,/home/user/cohort-10-dotnet-20516-mahnoor/backend/src/TaskManagement.Api/Data/Migrations/20261216170506_AddTaskRevision.Designer.cs,/home/user/cohort-10-dotnet-20516-mahnoor/backend/src/TaskManagement.Api/Data/Migrations/AppDbContextModelSnapshot.cs,/home/user/cohort-10-dotnet-20516-mahnoor/backend/src/TaskManagement.Api/DTOs/Auth/AuthResponse.cs,/home/user/cohort-10-dotnet-20516-mahnoor/backend/src/TaskManagement.Api/DTOs/Auth/LoginRequest.cs,/home/user/cohort-10-dotnet-20516-mahnoor/backend/src/TaskManagement.Api/DTOs/Auth/RegisterRequest.cs,/home/user/cohort-10-dotnet-20516-mahnoor/backend/src/TaskManagement.Api/DTOs/Categories/CategoryDtos.cs,/home/user/cohort-10-dotnet-20516-mahnoor/backend/src/TaskManagement.Api/DTOs/Common/PagedResult.cs,/home/user/cohort-10-dotnet-20516-mahnoor/backend/src/TaskManagement.Api/DTOs/Dashboard/DashboardStatsDto.cs,/home/user/cohort-10-dotnet-20516-mahnoor/backend/src/TaskManagement.Api/DTOs/Dashboard/OverviewDtos.cs,/home/user/cohort-10-dotnet-20516-mahnoor/backend/src/TaskManagement.Api/DTOs/Tasks/TaskDtos.cs,/home/user/cohort-10-dotnet-20516-mahnoor/backend/src/TaskManagement.Api/DTOs/Tasks/TaskRequests.cs,/home/user/cohort-10-dotnet-20516-mahnoor/backend/src/TaskManagement.Api/DTOs/Users/UserDto.cs,/home/user/cohort-10-dotnet-20516-mahnoor/backend/src/TaskManagement.Api/DTOs/Users/UserRequests.cs,/home/user/cohort-10-dotnet-20516-mahnoor/backend/src/TaskManagement.Api/Entities/ActivityLog.cs,/home/user/cohort-10-dotnet-20516-mahnoor/backend/src/TaskManagement.Api/Entities/BaseEntity.cs,/home/user/cohort-10-dotnet-20516-mahnoor/backend/src/TaskManagement.Api/Entities/Category.cs,/home/user/cohort-10-dotnet-20516-mahnoor/backend/src/TaskManagement.Api/Entities/Enums.cs,/home/user/cohort-10-dotnet-20516-mahnoor/backend/src/TaskManagement.Api/Entities/TaskItem.cs,/home/user/cohort-10-dotnet-20516-mahnoor/backend/src/TaskManagement.Api/Entities/User.cs,/home/user/cohort-10-dotnet-20516-mahnoor/backend/src/TaskManagement.Api/Exceptions/AppException.cs,/home/user/cohort-10-dotnet-20516-mahnoor/backend/src/TaskManagement.Api/Export/TaskCsv.cs,/home/user/cohort-10-dotnet-20516-mahnoor/backend/src/TaskManagement.Api/Extensions/AuthenticationExtensions.cs,/home/user/cohort-10-dotnet-20516-mahnoor/backend/src/TaskManagement.Api/Extensions/ClaimsPrincipalExtensions.cs,/home/user/cohort-10-dotnet-20516-mahnoor/backend/src/TaskManagement.Api/Extensions/RateLimitingExtensions.cs,/home/user/cohort-10-dotnet-20516-mahnoor/backend/src/TaskManagement.Api/Extensions/TrustedProxyExtensions.cs,/home/user/cohort-10-dotnet-20516-mahnoor/backend/src/TaskManagement.Api/Logging/LogMessages.cs,/home/user/cohort-10-dotnet-20516-mahnoor/backend/src/TaskManagement.Api/Middleware/GlobalExceptionHandler.cs,/home/user/cohort-10-dotnet-20516-mahnoor/backend/src/TaskManagement.Api/Middleware/SecurityHeadersMiddleware.cs,/home/user/cohort-10-dotnet-20516-mahnoor/backend/src/TaskManagement.Api/Options/AdminSeedOptions.cs,/home/user/cohort-10-dotnet-20516-mahnoor/backend/src/TaskManagement.Api/Options/AuthRateLimitOptions.cs,/home/user/cohort-10-dotnet-20516-mahnoor/backend/src/TaskManagement.Api/Options/JwtOptions.cs,/home/user/cohort-10-dotnet-20516-mahnoor/backend/src/TaskManagement.Api/Program.cs,/home/user/cohort-10-dotnet-20516-mahnoor/backend/src/TaskManagement.Api/Realtime/RealtimeConnections.cs,/home/user/cohort-10-dotnet-20516-mahnoor/backend/src/TaskManagement.Api/Realtime/RealtimeExtensions.cs,/home/user/cohort-10-dotnet-20516-mahnoor/backend/src/TaskManagement.Api/Realtime/TaskHub.cs,/home/user/cohort-10-dotnet-20516-mahnoor/backend/src/TaskManagement.Api/Realtime/TaskNotifier.cs,/home/user/cohort-10-dotnet-20516-mahnoor/backend/src/TaskManagement.Api/Security/ICurrentUser.cs,/home/user/cohort-10-dotnet-20516-mahnoor/backend/src/TaskManagement.Api/Security/TokenRevocationValidator.cs,/home/user/cohort-10-dotnet-20516-mahnoor/backend/src/TaskManagement.Api/Services/AuthService.cs,/home/user/cohort-10-dotnet-20516-mahnoor/backend/src/TaskManagement.Api/Services/CategoryService.cs,/home/user/cohort-10-dotnet-20516-mahnoor/backend/src/TaskManagement.Api/Services/DashboardService.cs,/home/user/cohort-10-dotnet-20516-mahnoor/backend/src/TaskManagement.Api/Services/IPasswordHasher.cs,/home/user/cohort-10-dotnet-20516-mahnoor/backend/src/TaskManagement.Api/Services/TaskService.cs,/home/user/cohort-10-dotnet-20516-mahnoor/backend/src/TaskManagement.Api/Services/TokenService.cs,/home/user/cohort-10-dotnet-20516-mahnoor/backend/src/TaskManagement.Api/Services/UserService.cs,/home/user/cohort-10-dotnet-20516-mahnoor/backend/src/TaskManagement.Api/obj/Debug/net10.0/TaskManagement.Api.GlobalUsings.g.cs,\"/home/user/cohort-10-dotnet-20516-mahnoor/backend/src/TaskManagement.Api/obj/Debug/net10.0/.NETCoreApp,Version=v10.0.AssemblyAttributes.cs\",/home/user/cohort-10-dotnet-20516-mahnoor/backend/src/TaskManagement.Api/obj/Debug/net10.0/TaskManagement.Api.AssemblyInfo.cs,/home/user/cohort-10-dotnet-20516-mahnoor/backend/src/TaskManagement.Api/obj/Debug/net10.0/TaskManagement.Api.MvcApplicationPartsAssemblyInfo.cs,/home/user/cohort-10-dotnet-20516-mahnoor/backend/src/TaskManagement.Api/appsettings.Development.json,/home/user/cohort-10-dotnet-20516-mahnoor/backend/src/TaskManagement.Api/appsettings.json,/home/user/cohort-10-dotnet-20516-mahnoor/backend/src/TaskManagement.Api/logs/log-20261213.txt,/home/user/cohort-10-dotnet-20516-mahnoor/backend/src/TaskManagement.Api/logs/log-20261214.txt,/home/user/cohort-10-dotnet-20516-mahnoor/backend/src/TaskManagement.Api/logs/log-20261215.txt,/home/user/cohort-10-dotnet-20516-mahnoor/backend/src/TaskManagement.Api/logs/log-20261216.txt,/home/user/cohort-10-dotnet-20516-mahnoor/backend/src/TaskManagement.Api/logs/log-20261217.txt,/home/user/cohort-10-dotnet-20516-mahnoor/backend/src/TaskManagement.Api/logs/log-20261219.txt,/home/user/cohort-10-dotnet-20516-mahnoor/backend/src/TaskManagement.Api/TaskManagement.Api.http,/home/user/cohort-10-dotnet-20516-mahnoor/backend/src/TaskManagement.Api/Properties/launchSettings.json,/home/user/cohort-10-dotnet-20516-mahnoor/backend/src/TaskManagement.Api/packages.lock.json,/home/user/cohort-10-dotnet-20516-mahnoor/backend/src/TaskManagement.Api/obj/TaskManagement.Api.csproj.nuget.dgspec.json,/home/user/cohort-10-dotnet-20516-mahnoor/backend/src/TaskManagement.Api/obj/project.assets.json,/home/user/cohort-10-dotnet-20516-mahnoor/backend/src/TaskManagement.Api/obj/Release/net10.0/TaskManagement.Api.sourcelink.json,/home/user/cohort-10-dotnet-20516-mahnoor/backend/src/TaskManagement.Api/obj/Release/net10.0/staticwebassets.build.json,/home/user/cohort-10-dotnet-20516-mahnoor/backend/src/TaskManagement.Api/obj/Release/net10.0/rjsmcshtml.dswa.cache.json,/home/user/cohort-10-dotnet-20516-mahnoor/backend/src/TaskManagement.Api/obj/Release/net10.0/rpswa.dswa.cache.json,/home/user/cohort-10-dotnet-20516-mahnoor/backend/src/TaskManagement.Api/obj/Release/net10.0/staticwebassets.build.endpoints.json,/home/user/cohort-10-dotnet-20516-mahnoor/backend/src/TaskManagement.Api/obj/Release/net10.0/rjsmrazor.dswa.cache.json,/home/user/cohort-10-dotnet-20516-mahnoor/backend/src/TaskManagement.Api/obj/Debug/net10.0/TaskManagement.Api.sourcelink.json,/home/user/cohort-10-dotnet-20516-mahnoor/backend/src/TaskManagement.Api/obj/Debug/net10.0/staticwebassets.build.json,/home/user/cohort-10-dotnet-20516-mahnoor/backend/src/TaskManagement.Api/obj/Debug/net10.0/rjsmcshtml.dswa.cache.json,/home/user/cohort-10-dotnet-20516-mahnoor/backend/src/TaskManagement.Api/obj/Debug/net10.0/rpswa.dswa.cache.json,/home/user/cohort-10-dotnet-20516-mahnoor/backend/src/TaskManagement.Api/obj/Debug/net10.0/staticwebassets.build.endpoints.json,/home/user/cohort-10-dotnet-20516-mahnoor/backend/src/TaskManagement.Api/obj/Debug/net10.0/rjsmrazor.dswa.cache.json,/home/user/cohort-10-dotnet-20516-mahnoor/backend/src/TaskManagement.Api/bin/Release/net10.0/TaskManagement.Api.runtimeconfig.json,/home/user/cohort-10-dotnet-20516-mahnoor/backend/src/TaskManagement.Api/bin/Release/net10.0/TaskManagement.Api.deps.json,/home/user/cohort-10-dotnet-20516-mahnoor/backend/src/TaskManagement.Api/bin/Release/net10.0/TaskManagement.Api.staticwebassets.endpoints.json,/home/user/cohort-10-dotnet-20516-mahnoor/backend/src/TaskManagement.Api/bin/Release/net10.0/appsettings.Development.json,/home/user/cohort-10-dotnet-20516-mahnoor/backend/src/TaskManagement.Api/bin/Release/net10.0/appsettings.json,/home/user/cohort-10-dotnet-20516-mahnoor/backend/src/TaskManagement.Api/bin/Debug/net10.0/TaskManagement.Api.runtimeconfig.json,/home/user/cohort-10-dotnet-20516-mahnoor/backend/src/TaskManagement.Api/bin/Debug/net10.0/TaskManagement.Api.deps.json,/home/user/cohort-10-dotnet-20516-mahnoor/backend/src/TaskManagement.Api/bin/Debug/net10.0/TaskManagement.Api.staticwebassets.endpoints.json,/home/user/cohort-10-dotnet-20516-mahnoor/backend/src/TaskManagement.Api/bin/Debug/net10.0/appsettings.Development.json,/home/user/cohort-10-dotnet-20516-mahnoor/backend/src/TaskManagement.Api/bin/Debug/net10.0/appsettings.json,/home/user/cohort-10-dotnet-20516-mahnoor/backend/src/TaskManagement.Api/bin/Debug/net10.0/BuildHost-net472/Microsoft.CodeAnalysis.Workspaces.MSBuild.BuildHost.exe.config,/home/user/cohort-10-dotnet-20516-mahnoor/backend/src/TaskManagement.Api/bin/Debug/net10.0/BuildHost-netcore/Microsoft.CodeAnalysis.Workspaces.MSBuild.BuildHost.deps.json,/home/user/cohort-10-dotnet-20516-mahnoor/backend/src/TaskManagement.Api/bin/Debug/net10.0/BuildHost-netcore/Microsoft.CodeAnalysis.Workspaces.MSBuild.BuildHost.runtimeconfig.json"
+    },
+    {
+      "key": "B4CDE7A2-FFA6-3E3A-1A77-776589C98A7E.sonar.cs.analyzer.projectOutPaths",
+      "value": "/home/user/cohort-10-dotnet-20516-mahnoor/backend/.sonarqube/out/0"
+    },
+    {
+      "key": "B4CDE7A2-FFA6-3E3A-1A77-776589C98A7E.sonar.cs.roslyn.reportFilePaths",
+      "value": "/home/user/cohort-10-dotnet-20516-mahnoor/backend/.sonarqube/out/0/Issues.json"
+    },
+    {
+      "key": "B4CDE7A2-FFA6-3E3A-1A77-776589C98A7E.sonar.cs.scanner.telemetry",
+      "value": "/home/user/cohort-10-dotnet-20516-mahnoor/backend/.sonarqube/out/0/Telemetry.json"
+    },
+    {
+      "key": "E3066E8D-8CB4-4A0E-BDB1-06F41CFA3B4E.sonar.projectKey",
+      "value": "taskora-backend:E3066E8D-8CB4-4A0E-BDB1-06F41CFA3B4E"
+    },
+    {
+      "key": "E3066E8D-8CB4-4A0E-BDB1-06F41CFA3B4E.sonar.projectName",
+      "value": "TaskManagement.Tests"
+    },
+    {
+      "key": "E3066E8D-8CB4-4A0E-BDB1-06F41CFA3B4E.sonar.projectBaseDir",
+      "value": "/home/user/cohort-10-dotnet-20516-mahnoor/backend/tests/TaskManagement.Tests"
+    },
+    {
+      "key": "E3066E8D-8CB4-4A0E-BDB1-06F41CFA3B4E.sonar.working.directory",
+      "value": "/home/user/cohort-10-dotnet-20516-mahnoor/backend/.sonarqube/out/.sonar/mod1"
+    },
+    {
+      "key": "E3066E8D-8CB4-4A0E-BDB1-06F41CFA3B4E.sonar.sourceEncoding",
+      "value": "utf-8"
+    },
+    {
+      "key": "E3066E8D-8CB4-4A0E-BDB1-06F41CFA3B4E.sonar.sources",
+      "value": ""
+    },
+    {
+      "key": "E3066E8D-8CB4-4A0E-BDB1-06F41CFA3B4E.sonar.tests",
+      "value": "/home/user/cohort-10-dotnet-20516-mahnoor/backend/tests/TaskManagement.Tests/packages.lock.json,/home/user/cohort-10-dotnet-20516-mahnoor/backend/tests/TaskManagement.Tests/obj/project.assets.json,/home/user/cohort-10-dotnet-20516-mahnoor/backend/tests/TaskManagement.Tests/obj/TaskManagement.Tests.csproj.nuget.dgspec.json,/home/user/cohort-10-dotnet-20516-mahnoor/backend/tests/TaskManagement.Tests/obj/Release/net10.0/TaskManagement.Tests.sourcelink.json,/home/user/cohort-10-dotnet-20516-mahnoor/backend/tests/TaskManagement.Tests/obj/Release/net10.0/MvcTestingAppManifest.json,/home/user/cohort-10-dotnet-20516-mahnoor/backend/tests/TaskManagement.Tests/obj/Debug/net10.0/TaskManagement.Tests.sourcelink.json,/home/user/cohort-10-dotnet-20516-mahnoor/backend/tests/TaskManagement.Tests/obj/Debug/net10.0/MvcTestingAppManifest.json,/home/user/cohort-10-dotnet-20516-mahnoor/backend/tests/TaskManagement.Tests/bin/Release/net10.0/TaskManagement.Api.runtimeconfig.json,/home/user/cohort-10-dotnet-20516-mahnoor/backend/tests/TaskManagement.Tests/bin/Release/net10.0/TaskManagement.Api.deps.json,/home/user/cohort-10-dotnet-20516-mahnoor/backend/tests/TaskManagement.Tests/bin/Release/net10.0/MvcTestingAppManifest.json,/home/user/cohort-10-dotnet-20516-mahnoor/backend/tests/TaskManagement.Tests/bin/Release/net10.0/TaskManagement.Api.staticwebassets.endpoints.json,/home/user/cohort-10-dotnet-20516-mahnoor/backend/tests/TaskManagement.Tests/bin/Release/net10.0/TaskManagement.Tests.deps.json,/home/user/cohort-10-dotnet-20516-mahnoor/backend/tests/TaskManagement.Tests/bin/Release/net10.0/TaskManagement.Tests.runtimeconfig.json,/home/user/cohort-10-dotnet-20516-mahnoor/backend/tests/TaskManagement.Tests/bin/Release/net10.0/appsettings.Development.json,/home/user/cohort-10-dotnet-20516-mahnoor/backend/tests/TaskManagement.Tests/bin/Release/net10.0/appsettings.json,/home/user/cohort-10-dotnet-20516-mahnoor/backend/tests/TaskManagement.Tests/bin/Debug/net10.0/TaskManagement.Api.runtimeconfig.json,/home/user/cohort-10-dotnet-20516-mahnoor/backend/tests/TaskManagement.Tests/bin/Debug/net10.0/TaskManagement.Api.deps.json,/home/user/cohort-10-dotnet-20516-mahnoor/backend/tests/TaskManagement.Tests/bin/Debug/net10.0/MvcTestingAppManifest.json,/home/user/cohort-10-dotnet-20516-mahnoor/backend/tests/TaskManagement.Tests/bin/Debug/net10.0/TaskManagement.Api.staticwebassets.endpoints.json,/home/user/cohort-10-dotnet-20516-mahnoor/backend/tests/TaskManagement.Tests/bin/Debug/net10.0/TaskManagement.Tests.deps.json,/home/user/cohort-10-dotnet-20516-mahnoor/backend/tests/TaskManagement.Tests/bin/Debug/net10.0/TaskManagement.Tests.runtimeconfig.json,/home/user/cohort-10-dotnet-20516-mahnoor/backend/tests/TaskManagement.Tests/bin/Debug/net10.0/appsettings.Development.json,/home/user/cohort-10-dotnet-20516-mahnoor/backend/tests/TaskManagement.Tests/bin/Debug/net10.0/appsettings.json,/home/user/cohort-10-dotnet-20516-mahnoor/backend/tests/TaskManagement.Tests/Controllers/AuthControllerTests.cs,/home/user/cohort-10-dotnet-20516-mahnoor/backend/tests/TaskManagement.Tests/Data/AppDbContextTests.cs,/home/user/cohort-10-dotnet-20516-mahnoor/backend/tests/TaskManagement.Tests/Data/EntityConfigurationTests.cs,/home/user/cohort-10-dotnet-20516-mahnoor/backend/tests/TaskManagement.Tests/Export/TaskCsvTests.cs,/home/user/cohort-10-dotnet-20516-mahnoor/backend/tests/TaskManagement.Tests/Extensions/TrustedProxyExtensionsTests.cs,/home/user/cohort-10-dotnet-20516-mahnoor/backend/tests/TaskManagement.Tests/Integration/ApiClient.cs,/home/user/cohort-10-dotnet-20516-mahnoor/backend/tests/TaskManagement.Tests/Integration/ApiFactory.cs,/home/user/cohort-10-dotnet-20516-mahnoor/backend/tests/TaskManagement.Tests/Integration/AuthEndpointsTests.cs,/home/user/cohort-10-dotnet-20516-mahnoor/backend/tests/TaskManagement.Tests/Integration/HealthEndpointsTests.cs,/home/user/cohort-10-dotnet-20516-mahnoor/backend/tests/TaskManagement.Tests/Integration/RealtimeEndpointsTests.cs,/home/user/cohort-10-dotnet-20516-mahnoor/backend/tests/TaskManagement.Tests/Integration/SecurityHeadersTests.cs,/home/user/cohort-10-dotnet-20516-mahnoor/backend/tests/TaskManagement.Tests/Integration/TaskEndpointsTests.cs,/home/user/cohort-10-dotnet-20516-mahnoor/backend/tests/TaskManagement.Tests/Middleware/GlobalExceptionHandlerTests.cs,/home/user/cohort-10-dotnet-20516-mahnoor/backend/tests/TaskManagement.Tests/Realtime/RealtimeUnitTests.cs,/home/user/cohort-10-dotnet-20516-mahnoor/backend/tests/TaskManagement.Tests/Security/TokenRevocationValidatorTests.cs,/home/user/cohort-10-dotnet-20516-mahnoor/backend/tests/TaskManagement.Tests/Services/AdminSeederTests.cs,/home/user/cohort-10-dotnet-20516-mahnoor/backend/tests/TaskManagement.Tests/Services/AuthServiceTests.cs,/home/user/cohort-10-dotnet-20516-mahnoor/backend/tests/TaskManagement.Tests/Services/BCryptPasswordHasherTests.cs,/home/user/cohort-10-dotnet-20516-mahnoor/backend/tests/TaskManagement.Tests/Services/CategoryServiceTests.cs,/home/user/cohort-10-dotnet-20516-mahnoor/backend/tests/TaskManagement.Tests/Services/DashboardServiceTests.cs,/home/user/cohort-10-dotnet-20516-mahnoor/backend/tests/TaskManagement.Tests/Services/JwtTokenServiceTests.cs,/home/user/cohort-10-dotnet-20516-mahnoor/backend/tests/TaskManagement.Tests/Services/TaskServiceTests.cs,/home/user/cohort-10-dotnet-20516-mahnoor/backend/tests/TaskManagement.Tests/Services/UserServiceTests.cs,/home/user/cohort-10-dotnet-20516-mahnoor/backend/tests/TaskManagement.Tests/TestHelpers/FakeCurrentUser.cs,/home/user/cohort-10-dotnet-20516-mahnoor/backend/tests/TaskManagement.Tests/TestHelpers/FakePasswordHasher.cs,/home/user/cohort-10-dotnet-20516-mahnoor/backend/tests/TaskManagement.Tests/TestHelpers/RecordingTaskNotifier.cs,/home/user/cohort-10-dotnet-20516-mahnoor/backend/tests/TaskManagement.Tests/TestHelpers/TaskTestData.cs,/home/user/cohort-10-dotnet-20516-mahnoor/backend/tests/TaskManagement.Tests/TestHelpers/TestDbContextFactory.cs,/home/user/cohort-10-dotnet-20516-mahnoor/backend/tests/TaskManagement.Tests/TestHelpers/TestJwt.cs"
+    },
+    {
+      "key": "E3066E8D-8CB4-4A0E-BDB1-06F41CFA3B4E.sonar.cs.analyzer.projectOutPaths",
+      "value": "/home/user/cohort-10-dotnet-20516-mahnoor/backend/.sonarqube/out/1"
+    },
+    {
+      "key": "E3066E8D-8CB4-4A0E-BDB1-06F41CFA3B4E.sonar.cs.roslyn.reportFilePaths",
+      "value": "/home/user/cohort-10-dotnet-20516-mahnoor/backend/.sonarqube/out/1/Issues.json"
+    },
+    {
+      "key": "E3066E8D-8CB4-4A0E-BDB1-06F41CFA3B4E.sonar.cs.scanner.telemetry",
+      "value": "/home/user/cohort-10-dotnet-20516-mahnoor/backend/.sonarqube/out/1/Telemetry.json"
+    },
+    {
+      "key": "sonar.token",
+      "value": "***"
+    },
+    {
+      "key": "sonar.host.url",
+      "value": "http://localhost:9000"
+    },
+    {
+      "key": "sonar.cs.opencover.reportsPaths",
+      "value": "TestResults/sonar/**/coverage.opencover.xml"
+    },
+    {
+      "key": "sonar.coverage.exclusions",
+      "value": "**/Migrations/**,**/Program.cs"
+    },
+    {
+      "key": "sonar.exclusions",
+      "value": "**/Migrations/**,TestResults/sonar/**/coverage.opencover.xml"
+    }
+  ]
+}
