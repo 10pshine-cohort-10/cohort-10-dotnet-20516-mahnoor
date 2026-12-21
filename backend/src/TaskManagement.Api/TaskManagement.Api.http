@@ -1,7 +1,10 @@
 @baseUrl = http://localhost:5259
 
-### Health check
-GET {{baseUrl}}/api/health
+### Liveness (process is running)
+GET {{baseUrl}}/health/live
+
+### Readiness (database is reachable)
+GET {{baseUrl}}/health/ready
 
 ### Register a new user (always gets the "User" role)
 POST {{baseUrl}}/api/auth/register

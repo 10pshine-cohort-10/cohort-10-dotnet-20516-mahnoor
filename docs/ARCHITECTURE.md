@@ -1,0 +1,153 @@
+# Architecture
+
+This document explains how the Task Management API is put together, so a reviewer can find their way
+around the code quickly. Design decisions and their reasoning are recorded separately as
+[Architecture Decision Records](adr/README.md).
+
+## System overview
+
+```mermaid
+flowchart LR
+    user([User / Admin]) --> web[React SPA<br/>Vite dev server :5173]
+    web -- "HTTPS + JSON<br/>Authorization: Bearer JWT" --> api[ASP.NET Core Web API<br/>.NET 10]
+    api -- "EF Core 10" --> db[(SQL Server)]
+    api -- "Serilog" --> logs[[Console + rolling log files]]
+```
+
+| Component | Responsibility |
+|---|---|
+| React SPA | Screens from the brief: sign up / log in, dashboard, task list, task detail, new task, profile |
+| Web API | Authentication, authorization, validation, business rules, persistence |
+| SQL Server | Users, tasks, categories. Schema is generated from code by EF Core migrations |
+| Serilog | Structured logs for requests, user activity and errors |
+
+## Code organisation
+
+The API is a single project organised **by technical responsibility**. Dependencies point inwards:
+controllers depend on services, and services depend on the `AppDbContext`.
+
+```
+src/TaskManagement.Api/
+├── Controllers/      Thin HTTP layer: routing, status codes, [Authorize]
+├── Services/         Business logic (AuthService, UserService, JwtTokenService, password hashing)
+├── DTOs/             Request/response contracts; entities are never returned directly
+├── Entities/         EF Core entity classes + enums
+├── Data/             AppDbContext, Fluent API configurations, migrations, startup seeding
+├── Middleware/       GlobalExceptionHandler (errors -> ProblemDetails)
+├── Exceptions/       Typed application exceptions mapped to HTTP status codes
+├── Extensions/       Service registration and ClaimsPrincipal helpers
+├── Options/          Strongly typed configuration: JWT and rate limits are validated on startup;
+│                     the admin seed is optional (the seeder logs a warning and skips it when unset)
+└── Logging/          Source-generated log messages with stable EventIds
+```
+
+## Request pipeline
+
+```mermaid
+flowchart TB
+    req[HTTP request] --> fwd[Forwarded headers<br/>only from ReverseProxy:KnownProxies]
+    fwd --> rl[Serilog request logging<br/>records final status code]
+    rl --> eh[Exception handler<br/>catches anything below]
+    eh --> cors[CORS: React origin only]
+    cors --> rate[Rate limiter<br/>auth endpoints: 10/min per IP]
+    rate --> authn[Authentication<br/>validate JWT]
+    authn --> authz[Authorization<br/>roles: Admin / User]
+    authz --> mvc[Controller<br/>model validation -> 400]
+    mvc --> svc[Service<br/>business rules]
+    svc --> ef[AppDbContext<br/>soft-delete filter + audit fields]
+    ef --> sql[(SQL Server)]
+```
+
+## Data model
+
+```mermaid
+erDiagram
+    USERS |o--o{ TASKS : "creates (CreatedByUserId)"
+    USERS |o--o{ TASKS : "is assigned (AssignedToUserId)"
+    CATEGORIES |o--o{ TASKS : "groups (CategoryId)"
+
+    USERS {
+        int Id PK
+        nvarchar FullName
+        nvarchar Email "unique among non-deleted"
+        nvarchar PasswordHash "BCrypt"
+        nvarchar Role "Admin | User"
+        datetime2 CreatedAt
+        datetime2 UpdatedAt
+        bit IsDeleted
+        datetime2 DeletedAt
+    }
+    TASKS {
+        int Id PK
+        nvarchar Title
+        nvarchar Description
+        nvarchar Status "Pending | InProgress | Completed"
+        nvarchar Priority "Low | Medium | High | Critical"
+        datetime2 DueDate
+        int CategoryId FK
+        int AssignedToUserId FK
+        int CreatedByUserId FK "optional: creator may be soft-deleted"
+        bit IsDeleted
+    }
+    CATEGORIES {
+        int Id PK
+        nvarchar Name "unique among non-deleted"
+        nvarchar Description
+        bit IsDeleted
+    }
+```
+
+Every table inherits `CreatedAt`, `UpdatedAt`, `IsDeleted` and `DeletedAt` from `BaseEntity`.
+Foreign keys use `NO ACTION` in the database and `ClientNoAction` in EF Core, because rows are never physically deleted (see
+[ADR-0001](adr/0001-soft-delete.md)).
+
+## Authentication flow
+
+```mermaid
+sequenceDiagram
+    actor U as User
+    participant W as React app
+    participant A as API
+    participant D as SQL Server
+
+    U->>W: email + password
+    W->>A: POST /api/auth/login
+    A->>D: find active user by normalised email
+    D-->>A: user (or none)
+    A->>A: BCrypt verify password
+    alt valid
+        A-->>W: 200 { token, expiresAtUtc, user }
+        W->>A: GET /api/users/me (Authorization: Bearer token)
+        A->>A: validate signature, issuer, audience, lifetime
+        A-->>W: 200 profile
+    else invalid
+        A-->>W: 401 "Invalid email or password." (same message for both cases)
+    end
+```
+
+- **Registration** always creates the `User` role. The only `Admin` is seeded from configuration at startup.
+- The token carries `sub` (user id), `email`, `name` and `role`.
+- Register/login are rate limited per IP, so password guessing is throttled before BCrypt runs.
+- A race between two registrations with the same email is caught by the unique index and returned as `409`.
+
+## Cross-cutting concerns
+
+| Concern | Implementation |
+|---|---|
+| Error handling | `GlobalExceptionHandler` (`IExceptionHandler`) maps `AppException` subclasses to 400/401/403/404/409 and everything else to 500, always as RFC 7807 `ProblemDetails` with a `traceId`. |
+| Validation | Data annotations on DTOs; `[ApiController]` returns `ValidationProblemDetails` (400) automatically. |
+| Rate limiting | Fixed-window limiter per client IP on register/login (configurable, default 10/min). Rejections get `429` ProblemDetails with `Retry-After`. |
+| Reverse proxy | `X-Forwarded-For` / `X-Forwarded-Proto` are applied only from the IPs in `ReverseProxy:KnownProxies`, one hop deep. The rate limiter then keys on the real client, **provided the proxy replaces the client's `X-Forwarded-For` or appends the address it observed** (README, "Quick start"); a proxy that passes the header on unchanged would let clients pick their own bucket. Likewise the proxy must set `X-Forwarded-Proto` from its own connection and terminate TLS itself, so the scheme the API sees is never a value the client chose. Empty by default: the headers are ignored. |
+| Database access | In Docker the API connects as `taskora_app`, created by the `db-init` service with `db_datareader`, `db_datawriter` and `db_ddladmin` on `TaskManagementDb` only (enough for queries and startup migrations). `sa` is used only to create that login and for the health check. |
+| Logging | Serilog (sinks wrapped in an async sink) with request logging; application events use `[LoggerMessage]` source-generated methods (EventIds 1xxx startup, 2xxx auth, 9xxx errors). |
+| Configuration and secrets | Options pattern with `ValidateOnStart`. Secrets come from user-secrets locally and environment variables in Docker/CI, never from source control. |
+| Health | `/health/live` (process) and `/health/ready` (database reachable). |
+| Code quality | .NET analyzers (Recommended) and code-style rules enforced at build time, warnings treated as errors, `dotnet format` checked in CI. |
+
+## Testing strategy
+
+| Level | Tooling | What it covers |
+|---|---|---|
+| Unit | xUnit, Moq, EF Core InMemory | Services, token generation, seeding, soft delete, exception mapping, controllers |
+| Integration | `WebApplicationFactory<Program>` | The real HTTP pipeline end to end: routing, validation, JWT auth, ProblemDetails |
+| CI | GitHub Actions | Format check, Release build, all tests, coverage report on every pull request |

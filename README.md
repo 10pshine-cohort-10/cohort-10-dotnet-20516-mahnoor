@@ -1,83 +1,229 @@
-# Task Management Tool — Cohort 10 (.NET Fullstack)
+# Task Management Tool
 
-A web-based task management system built with **ASP.NET Core (.NET 10)**, **Entity Framework Core**,
-**SQL Server** and **React.js** for the 10Pearls Shine program.
+[![Backend CI](https://github.com/10pshine-cohort-10/cohort-10-dotnet-20516-mahnoor/actions/workflows/backend-ci.yml/badge.svg)](https://github.com/10pshine-cohort-10/cohort-10-dotnet-20516-mahnoor/actions/workflows/backend-ci.yml)
+![.NET 10](https://img.shields.io/badge/.NET-10-512BD4)
+![EF Core 10](https://img.shields.io/badge/EF%20Core-10-512BD4)
+![SQL Server](https://img.shields.io/badge/SQL%20Server-2022-CC2927)
+![Coverage](https://img.shields.io/badge/line%20coverage-96%25-brightgreen)
 
-## Tech stack
+A web-based task management system for organising, assigning and tracking tasks. It is built with
+**ASP.NET Core (.NET 10)**, **Entity Framework Core**, **SQL Server** and **React.js** for the
+10Pearls Shine program (Cohort 10, .NET Fullstack).
 
-| Layer | Technology |
+> **Reviewers:** start with [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (diagrams and code map) and
+> the [Architecture Decision Records](docs/adr/README.md).
+
+---
+
+## Contents
+- [Features](#features)
+- [Quick start (Docker, one command)](#quick-start-docker-one-command)
+- [Local development](#local-development)
+- [API endpoints](#api-endpoints)
+- [Testing and quality](#testing-and-quality)
+- [Project structure](#project-structure)
+- [Roadmap](#roadmap)
+
+## Features
+
+**Available now**
+- 🔐 Registration and login with **JWT**, BCrypt password hashing (enhanced mode), and **Admin / User** roles
+  (one Admin seeded from configuration; everyone who registers is a User)
+- 🛡️ **Brute-force protection**: register/login rate limited per IP (10/min, then `429` with `Retry-After`)
+- 🗑️ **Soft delete** everywhere (`IsDeleted` flag + global query filter). Nothing is physically removed
+- 🧱 **Code-first database**: tables are created from code through EF Core migrations, no `CREATE TABLE` scripts
+- 🚨 **Global exception handling**: consistent RFC 7807 `ProblemDetails` errors with trace ids
+- 📝 **Structured logging** with Serilog (async console + daily rolling files) and source-generated log events
+- ❤️ **Health checks**: `/health/live` and `/health/ready` (database)
+- 🐳 **Docker Compose**: SQL Server + API with one command
+- ✅ **CI on every pull request**: format check, build (warnings as errors), unit + integration tests, coverage report
+
+**In progress:** see the [Roadmap](#roadmap).
+
+## Quick start (Docker, one command)
+
+Requires [Docker Desktop](https://www.docker.com/products/docker-desktop/).
+
+```bash
+cp .env.example .env        # then edit the values
+docker compose up --build
+```
+
+In `.env`, use only letters, digits and `! @ % _ - .` in every value (passwords and the JWT key
+included) and write the values unquoted. `.env.example` explains why other characters break.
+
+| URL | What |
 |---|---|
-| API | ASP.NET Core Web API (.NET 10, controllers) |
-| Data access | Entity Framework Core 10 (code-first migrations) |
-| Database | SQL Server |
-| Auth | JWT bearer tokens, BCrypt password hashing, `Admin` / `User` roles |
-| Logging | Serilog (console + rolling files) |
-| Tests | xUnit, Moq, EF Core InMemory |
-| Frontend | React.js (coming soon) |
+| http://localhost:8080/scalar | Interactive API explorer |
+| http://localhost:8080/health/ready | Readiness check |
 
-## Repository layout
+Log in with the `ADMIN_EMAIL` / `ADMIN_PASSWORD` you set in `.env`, or register a new user.
 
-```
-backend/
-  TaskManagement.slnx
-  dotnet-tools.json                 local dotnet-ef tool
-  src/TaskManagement.Api/
-    Controllers/                    HTTP endpoints
-    Data/                           AppDbContext, entity configurations, migrations, seeding
-    DTOs/                           request / response models
-    Entities/                       User, TaskItem, Category, enums
-    Exceptions/                     typed application exceptions
-    Extensions/                     auth + claims helpers
-    Middleware/                     global exception handler
-    Options/                        strongly typed settings (JWT, admin seed)
-    Services/                       business logic (auth, users, tokens, hashing)
-  tests/TaskManagement.Tests/       xUnit tests
-frontend/                           React app (coming soon)
+The admin account is created from those values only on the first start, when the database is empty.
+The database lives in a Docker volume, so it survives `docker compose down` and later edits to `.env` do
+not change the existing admin: keep signing in with the values from the first start. If you lose them,
+`docker compose down -v` deletes the volume and every record in it, and the next `docker compose up`
+creates the admin from the current `.env`.
+
+The API does not connect as `sa`. On every `docker compose up`, the short-lived `db-init` service
+creates (or updates) a login named `taskora_app` with the password in `APP_DB_PASSWORD`. That login can
+read, write and migrate `TaskManagementDb` only: it is not a server administrator and cannot reach other
+databases. `sa` is used only by `db-init` and the health check. Unlike `SA_PASSWORD`, you can change
+`APP_DB_PASSWORD` in `.env` at any time. After editing `.env`:
+
+```bash
+docker compose up -d --force-recreate db-init api
+docker compose run --rm --no-deps --entrypoint bash db-init -c \
+  'SQLCMDPASSWORD="$APP_DB_PASSWORD" /opt/mssql-tools18/bin/sqlcmd -C -b -S sqlserver,1433 -U taskora_app -d TaskManagementDb -Q "SELECT 1" -o /dev/null' \
+  && echo "taskora_app accepts the new password."
 ```
 
-## Prerequisites
+The first command sets the login to the new value and starts a new API process, which opens new
+connections with it. The second opens a fresh connection as `taskora_app` with the value from `.env`,
+so it proves the new password itself (an API that is already running could still look healthy on
+connections it opened earlier). When it prints `taskora_app accepts the new password.`, check that
+http://localhost:8080/health/ready reports `Healthy`. If either step fails, put the old value back in
+`.env` and run both commands again: `db-init` sets the login back to it. If you also run the API on your
+machine (see [Local development](#local-development)), set its connection string again with the new
+password, because user-secrets keep the old one; then restart it, so it drops its old connections, and
+check `/health/ready` there too.
 
+Two more things to know about `.env`:
+
+- **`SA_PASSWORD` is also set only once.** Before you change it: if an API on your machine still connects
+  as `sa` (an older setup), switch it to `taskora_app` first, as in [Local development](#local-development).
+  SQL Server stores the `sa` password in the volume when the volume is first
+  created. If you change it in `.env` later, the health check and the API use the new value, the database
+  still expects the old one, and the API never starts. Keep the original value, or change the password
+  inside SQL Server first, while `.env` still holds the old one, and only then edit `.env`:
+
+  ```bash
+  read -rs NEW_SA_PASSWORD   # type the new password (same allowed characters); it is not shown or saved
+  export NEW_SA_PASSWORD     # passed to the container by name below, so it is never on a command line
+  docker compose exec -e NEW_SA_PASSWORD sqlserver bash -c \
+    'SQLCMDPASSWORD="$MSSQL_SA_PASSWORD" /opt/mssql-tools18/bin/sqlcmd -C -b -S localhost -U sa -Q "ALTER LOGIN sa WITH PASSWORD = N'\''\$(NEW_SA_PASSWORD)'\''"' \
+    && echo "Password changed. Now update SA_PASSWORD in .env."
+  ```
+
+  Keep the new password somewhere safe (for example a password manager) before you run this. Neither
+  password appears in any process's arguments: `sqlcmd` reads the current one from `SQLCMDPASSWORD` and
+  the new one from the `NEW_SA_PASSWORD` environment variable.
+
+  Only when it prints `Password changed.`, put the new value in `.env`, run `docker compose up -d`, and
+  then `unset NEW_SA_PASSWORD`. Any error (for example a password that does not meet SQL Server's rules)
+  leaves the old password in place, so keep `.env` as it is and try again.
+
+  If the command was interrupted, or you are not sure whether it ran, ask SQL Server which password it
+  has now, in the same terminal:
+
+  ```bash
+  docker compose exec -e NEW_SA_PASSWORD sqlserver bash -c '
+    check() { SQLCMDPASSWORD="$1" /opt/mssql-tools18/bin/sqlcmd -C -b -S localhost -U sa -Q "SELECT 1" -o /dev/null; }
+    if check "$NEW_SA_PASSWORD"; then echo "The new password is active."
+    elif check "$MSSQL_SA_PASSWORD"; then echo "The old password is still active."
+    else echo "Could not confirm either password."; fi'
+  ```
+
+  It tries both passwords and reports only what one of them proved. If the new one is active, put it in
+  `.env`; if the old one is, keep `.env` as it is. `Could not confirm either password.` (or no output at
+  all) proves nothing: SQL Server may still be starting or not running. Check `docker compose ps`, wait
+  until `sqlserver` is running, and run the check again. Do not delete the volume to recover: that also
+  deletes every record in it.
+- **Your shell wins over `.env`.** Compose uses a variable exported in your terminal before the one in
+  `.env`. If an old `SA_PASSWORD` or `JWT_KEY` is exported, edits to `.env` have no effect. This prints
+  only the names of any that are set, never their values:
+
+  ```bash
+  env | grep -E '^(SA_PASSWORD|APP_DB_PASSWORD|JWT_KEY|ADMIN_EMAIL|ADMIN_PASSWORD)=' | cut -d= -f1
+  ```
+
+  `unset` each name it prints, or open a new terminal, before `docker compose up`.
+
+This setup is for local development. The API (8080) and SQL Server (1433) listen on `127.0.0.1` only,
+so other machines on the network cannot reach them, and the API speaks plain HTTP. To expose it, put a
+reverse proxy with TLS in front of it instead of changing the port bindings.
+
+Behind a proxy, every request reaches the API from the proxy's address, so all clients would share one
+login rate-limit bucket. Tell the API which proxy to trust, and it then reads the real client address and
+scheme from the proxy's `X-Forwarded-For` / `X-Forwarded-Proto` headers:
+
+```yaml
+# docker-compose.yml, under api: environment: (use your proxy's IP address as the API sees it)
+ReverseProxy__KnownProxies__0: 10.0.0.5
+```
+
+Only the listed addresses are trusted, and only the last hop is used. That protects you only if your
+proxy **sets** the header itself: it must either replace any `X-Forwarded-For` the client sent, or append
+the address it saw the client connect from (nginx: `proxy_set_header X-Forwarded-For
+$proxy_add_x_forwarded_for;`, which appends). A proxy that passes the client's header on unchanged lets
+every request choose its own address and rate-limit bucket. The same goes for `X-Forwarded-Proto`: the
+proxy must set it from its own connection (nginx: `proxy_set_header X-Forwarded-Proto $scheme;`), never
+pass on a value the client sent, and must itself accept HTTPS only (redirect plain HTTP to HTTPS). With
+no proxy listed (the default) the headers are ignored. A value that is not an IP address stops the API at
+startup.
+
+## Local development
+
+### Prerequisites
 - [.NET 10 SDK](https://dotnet.microsoft.com/download)
-- SQL Server — any of:
-  - SQL Server Express / Developer edition on Windows, or
-  - Docker:
-    ```bash
-    docker run -d --name taskmanagement-sql -e ACCEPT_EULA=Y -e "MSSQL_SA_PASSWORD=<YourStrong!Passw0rd>" -p 1433:1433 mcr.microsoft.com/mssql/server:2022-latest
-    ```
+- SQL Server: Express/Developer on Windows, or only the database from Docker. For Docker, first create
+  `.env` as in the [Quick start](#quick-start-docker-one-command), then start SQL Server and create the
+  `taskora_app` login, and wait for that to finish:
 
-## Configuration (secrets are never committed)
+  ```bash
+  docker compose up -d db-init && docker compose wait db-init && echo "The taskora_app login is ready."
+  ```
+
+  Go on only when it prints `The taskora_app login is ready.` If it does not, `docker compose logs db-init`
+  shows why (for example an `APP_DB_PASSWORD` that does not meet SQL Server's password rules). Then use
+  `APP_DB_PASSWORD` in the connection string below.
+
+  This sets the login's password to the `APP_DB_PASSWORD` in `.env`. If the Docker API is also running
+  and you changed that value, run `docker compose up -d` instead, so the Docker API gets the new value
+  too, and check both APIs' `/health/ready` (the steps for changing `APP_DB_PASSWORD` are in the
+  [Quick start](#quick-start-docker-one-command)).
+
+### Configure secrets (one time)
 
 Secrets are kept in [.NET user-secrets](https://learn.microsoft.com/aspnet/core/security/app-secrets)
-on your machine (or environment variables in production). Run these once from `backend/`:
+and are never committed. Run from `backend/`:
 
 ```bash
-# Required: JWT signing key (at least 32 characters). The API will not start without it.
-dotnet user-secrets set "Jwt:Key" "<a-long-random-string-of-at-least-32-characters>" --project src/TaskManagement.Api
-
-# Default admin account (created automatically on first start if no admin exists)
-dotnet user-secrets set "AdminSeed:Email" "admin@yourdomain.com" --project src/TaskManagement.Api
-dotnet user-secrets set "AdminSeed:Password" "<StrongAdminPassword1>" --project src/TaskManagement.Api
+dotnet user-secrets set "Jwt:Key" '<random string, at least 32 characters>' --project src/TaskManagement.Api
+dotnet user-secrets set "AdminSeed:Email" 'admin@yourdomain.com' --project src/TaskManagement.Api
+dotnet user-secrets set "AdminSeed:Password" '<StrongAdminPassword1>' --project src/TaskManagement.Api
 ```
 
-The default connection string in `appsettings.json` uses Windows authentication against `localhost`.
-If you use Docker / SQL authentication, override it with user-secrets:
+The default connection string uses Windows authentication against `localhost`. For SQL authentication
+(e.g. SQL Server in Docker), override it:
 
 ```bash
-dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Server=localhost,1433;Database=TaskManagementDb;User Id=sa;Password=<YourStrong!Passw0rd>;TrustServerCertificate=True" --project src/TaskManagement.Api
+dotnet user-secrets set "ConnectionStrings:DefaultConnection" 'Server=localhost,1433;Database=TaskManagementDb;User Id=taskora_app;Password=<APP_DB_PASSWORD from .env>;TrustServerCertificate=True' --project src/TaskManagement.Api
 ```
 
-## Running the API
+If you use the Docker database and set this up earlier with `User Id=sa`, run the command above to
+replace it: the API should not connect as `sa`, and that saved value stops working when the `sa` password
+changes. The `taskora_app` login exists only in the Docker database (`db-init` creates it). On your own
+SQL Server, keep your current connection string, or first create a login with the same rights there
+(`db_datareader`, `db_datawriter` and `db_ddladmin` on `TaskManagementDb`, as in
+`docker/db-init/create-app-login.sql`), then point the connection string at it.
+
+Keep every value in single quotes, as above, so the shell does not expand `$` or `!` in it. Use the
+same characters as in `.env` (letters, digits and `! @ % _ - .`) for the JWT key and the passwords;
+then no value needs escaping. A password with other characters, such as an apostrophe or `;`, would
+need escaping twice: once for the shell and once inside the connection string. Avoid that: give the SQL
+login a password that follows these rules, or keep the default Windows authentication, which needs no
+password at all.
+
+### Run
 
 ```bash
 cd backend
 dotnet run --project src/TaskManagement.Api --launch-profile http
 ```
 
-On startup the API **applies EF Core migrations automatically** (tables are created from code — no
-hand-written `CREATE TABLE` scripts) and seeds the default admin.
-
-- API explorer (Development only): `http://localhost:5259/scalar`
-- Sample requests: `src/TaskManagement.Api/TaskManagement.Api.http`
+The API applies pending migrations and seeds the admin on startup. Open `http://localhost:5259/scalar`,
+or use the ready-made requests in `src/TaskManagement.Api/TaskManagement.Api.http`.
 
 ### Database migrations
 
@@ -88,33 +234,73 @@ dotnet ef migrations add <MigrationName> -p src/TaskManagement.Api -o Data/Migra
 dotnet ef database update -p src/TaskManagement.Api
 ```
 
-## API endpoints (so far)
+## API endpoints
 
 | Method | Route | Auth | Description |
 |---|---|---|---|
-| GET | `/api/health` | — | Health check |
-| POST | `/api/auth/register` | — | Register a new account (always role `User`) |
-| POST | `/api/auth/login` | — | Log in, returns JWT access token |
+| POST | `/api/auth/register` | — | Register (always role `User`); returns a JWT |
+| POST | `/api/auth/login` | — | Log in; returns a JWT |
 | GET | `/api/users/me` | Bearer | Current user's profile |
+| GET | `/health/live` | — | Process is running |
+| GET | `/health/ready` | — | Database is reachable |
+| GET | `/api/health` | — | Original JSON health endpoint (`{ status, timeUtc }`), kept for existing monitors; prefer `/health/live` |
 
-## Design decisions
+API errors are always `application/problem+json` (the `/health/*` endpoints are the exception: they
+return the plain health status, e.g. `Healthy` or `Unhealthy`):
 
-- **Roles:** only `Admin` and `User`. Exactly one admin is seeded from configuration; everyone who
-  registers through the portal becomes a `User`. Admin can never be obtained through registration.
-- **Soft delete:** every table has `IsDeleted` / `DeletedAt`. `AppDbContext` turns `Remove(...)` into an
-  update that sets the flag, and a global query filter hides deleted rows. Unique indexes (user email,
-  category name) only apply to non-deleted rows.
-- **Errors:** an `IExceptionHandler` logs every exception with Serilog and returns RFC 7807
-  `ProblemDetails`. Internal details are never leaked for 500 errors.
-- **Security:** passwords are hashed with BCrypt (enhanced mode, so long passwords are not truncated);
-  login returns the same message for unknown email and wrong password; register/login are rate limited
-  per IP (10 requests/minute, 429 afterwards); JWT key and admin credentials come from configuration and
-  are validated at startup.
-- **Logging:** Serilog sinks are wrapped in an async sink, so file I/O never blocks request threads.
+```json
+{
+  "title": "Conflict",
+  "status": 409,
+  "detail": "An account with this email already exists.",
+  "instance": "/api/auth/register",
+  "traceId": "00-6c1f...-01"
+}
+```
 
-## Running the tests
+## Testing and quality
 
 ```bash
 cd backend
-dotnet test
+dotnet test                                                     # unit + integration tests
+dotnet test --settings coverage.runsettings --collect:"XPlat Code Coverage"   # with coverage
+dotnet format --verify-no-changes                               # style check (same as CI)
 ```
+
+| Practice | How |
+|---|---|
+| Unit tests | xUnit + Moq + EF Core InMemory: services, token issuing, seeding, soft delete, exception mapping |
+| Integration tests | `WebApplicationFactory`: the real HTTP pipeline (validation, JWT, ProblemDetails) |
+| Static analysis | .NET analyzers (Recommended set) + `.editorconfig`, **warnings are errors** |
+| Reproducible builds | NuGet lock files; CI and Docker restore in locked mode |
+| CI | GitHub Actions: format, build, test, coverage summary, Docker image build |
+
+## Project structure
+
+```
+.
+├── .github/                  CI workflow, pull request template
+├── backend/
+│   ├── src/TaskManagement.Api/      ASP.NET Core Web API  (see docs/ARCHITECTURE.md)
+│   ├── tests/TaskManagement.Tests/  Unit + integration tests
+│   ├── Dockerfile
+│   └── Directory.Build.props        Shared build + analyzer settings
+├── docs/
+│   ├── ARCHITECTURE.md       Diagrams: system, pipeline, ER model, auth flow
+│   └── adr/                  Architecture Decision Records
+├── docker-compose.yml
+└── CONTRIBUTING.md           Branching, commits, PR checklist
+```
+
+## Roadmap
+
+- [x] Project setup, logging, global exception handling
+- [x] Database schema with soft delete (EF Core code-first)
+- [x] Authentication and authorization (JWT, Admin/User)
+- [x] CI pipeline, Docker Compose, integration tests, architecture docs
+- [ ] Task management API: CRUD, assignment, priorities, categories, due dates, search/filter/pagination
+- [ ] Dashboard statistics (per user; all users for Admin) and activity log
+- [ ] React frontend: sign up/log in, dashboard, task list, task detail, new task, profile
+- [ ] Kanban board, real-time updates with SignalR
+- [ ] Smart quick-add (natural-language task entry), export/import
+- [ ] SonarQube analysis

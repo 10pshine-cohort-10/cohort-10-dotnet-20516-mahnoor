@@ -1,3 +1,5 @@
+using System.Globalization;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
 using Serilog;
@@ -9,7 +11,7 @@ using TaskManagement.Api.Services;
 
 // Bootstrap logger: catches errors that happen before the host is fully built.
 Log.Logger = new LoggerConfiguration()
-    .WriteTo.Console()
+    .WriteTo.Console(formatProvider: CultureInfo.InvariantCulture)
     .CreateBootstrapLogger();
 
 try
@@ -30,6 +32,7 @@ try
     // Authentication (JWT) + authorization (Admin / User roles).
     builder.Services.AddJwtAuthentication(builder.Configuration);
     builder.Services.AddAuthRateLimiting(builder.Configuration);
+    var behindReverseProxy = builder.Services.AddTrustedProxies(builder.Configuration);
     builder.Services.Configure<AdminSeedOptions>(builder.Configuration.GetSection(AdminSeedOptions.SectionName));
 
     // Application services (dependency injection).
@@ -39,6 +42,10 @@ try
     builder.Services.AddScoped<IAuthService, AuthService>();
     builder.Services.AddScoped<IUserService, UserService>();
     builder.Services.AddScoped<AdminSeeder>();
+
+    // Health checks: "live" = process is up, "ready" = database is reachable (used by Docker).
+    builder.Services.AddHealthChecks()
+        .AddDbContextCheck<AppDbContext>("database", tags: ["ready"]);
 
     builder.Services.AddControllers();
     builder.Services.AddOpenApi();
@@ -58,6 +65,12 @@ try
 
     await app.InitializeDatabaseAsync();
 
+    // First, so the rate limiter, HTTPS redirection and logs see the real client address and scheme.
+    if (behindReverseProxy)
+    {
+        app.UseForwardedHeaders();
+    }
+
     // Request logging wraps the exception handler, so it records the FINAL status code
     // (e.g. 401/404 from a handled AppException) instead of seeing the raw exception as a 500.
     app.UseSerilogRequestLogging();
@@ -69,12 +82,22 @@ try
         app.MapScalarApiReference(); // API explorer UI at /scalar
     }
 
-    app.UseHttpsRedirection();
+    // Disabled inside Docker, where TLS is terminated outside the container.
+    if (app.Configuration.GetValue("UseHttpsRedirection", true))
+    {
+        app.UseHttpsRedirection();
+    }
     app.UseCors("Frontend");
     app.UseRateLimiter();
     app.UseAuthentication();
     app.UseAuthorization();
     app.MapControllers();
+    app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false });
+    app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = check => check.Tags.Contains("ready") });
+
+    // Kept for monitors that still poll the original endpoint; same JSON as before. Prefer /health/live.
+    app.MapGet("/api/health", (TimeProvider time) => Results.Ok(new { status = "Healthy", timeUtc = time.GetUtcNow().UtcDateTime }))
+        .ExcludeFromDescription();
 
     await app.RunAsync();
 }
