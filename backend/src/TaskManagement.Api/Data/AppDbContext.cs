@@ -21,6 +21,8 @@ public class AppDbContext : DbContext
 
     public DbSet<Category> Categories => Set<Category>();
 
+    public DbSet<ActivityLog> ActivityLogs => Set<ActivityLog>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         ArgumentNullException.ThrowIfNull(modelBuilder);
@@ -62,6 +64,12 @@ public class AppDbContext : DbContext
 
         foreach (var entry in ChangeTracker.Entries<BaseEntity>())
         {
+            // Every change to a task, a soft delete included, moves its revision forward.
+            if (entry.Entity is TaskItem task && entry.State is EntityState.Modified or EntityState.Deleted)
+            {
+                task.Revision++;
+            }
+
             switch (entry.State)
             {
                 case EntityState.Added:

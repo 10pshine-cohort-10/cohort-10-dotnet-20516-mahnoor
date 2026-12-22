@@ -13,4 +13,12 @@ public sealed class AdminSeedOptions
     public string? Email { get; init; }
 
     public string? Password { get; init; }
+
+    /// <summary>
+    /// Recovery switch. When true, an existing Admin whose email matches <see cref="Email"/> gets
+    /// <see cref="Password"/> as its new password on startup, and all of its tokens are revoked.
+    /// Each configured password is applied once: restarting with the switch still on changes nothing,
+    /// so a password the admin chose afterwards is kept. Turn it off again after the reset.
+    /// </summary>
+    public bool ResetPassword { get; init; }
 }

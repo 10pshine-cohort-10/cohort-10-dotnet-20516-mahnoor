@@ -23,7 +23,11 @@ role-based access, and the mentors require exactly two roles: `Admin` and `User`
   Both endpoints are rate limited per IP (10 requests per minute by default), which slows bulk email
   checks but does not prevent them over time or from many IPs.
 
+- Login accepts passwords of up to 128 characters, which bounds the cost of password hashing. The
+  seeder refuses a longer `AdminSeed:Password`. An admin that was seeded with a longer password before
+  this limit existed can be recovered with `AdminSeed:ResetPassword=true` (see the README).
+
 ## Consequences
 - The API is stateless and scales horizontally. No server-side session store is needed.
-- Tokens cannot be revoked before they expire, so expiry is kept short (60 minutes by default).
-  Refresh tokens are a planned improvement.
+- Pure JWTs cannot be revoked before they expire. This is solved by a per-user token version,
+  see [ADR-0005](0005-token-revocation.md). Expiry stays short (60 minutes by default).

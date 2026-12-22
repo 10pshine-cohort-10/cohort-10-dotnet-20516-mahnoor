@@ -4,7 +4,7 @@
 ![.NET 10](https://img.shields.io/badge/.NET-10-512BD4)
 ![EF Core 10](https://img.shields.io/badge/EF%20Core-10-512BD4)
 ![SQL Server](https://img.shields.io/badge/SQL%20Server-2022-CC2927)
-![Coverage](https://img.shields.io/badge/line%20coverage-96%25-brightgreen)
+![Coverage](https://img.shields.io/badge/line%20coverage-99%25-brightgreen)
 
 A web-based task management system for organising, assigning and tracking tasks. It is built with
 **ASP.NET Core (.NET 10)**, **Entity Framework Core**, **SQL Server** and **React.js** for the
@@ -27,6 +27,21 @@ A web-based task management system for organising, assigning and tracking tasks.
 ## Features
 
 **Available now**
+- ✅ **Tasks**: create, edit, assign, change status, soft delete; priorities, categories and due dates
+- 🔎 **Search, filters, sorting and pagination**: text search, status / priority / category / assignee /
+  due-date range / overdue filters; sort by created, due date, priority (logical order), status or title
+- 👥 **Ownership rules in one place**: users see only tasks they created or are assigned to (other
+  tasks return `404`, so ids cannot be probed); only the creator or an Admin can edit or delete; the
+  assignee can move the status. Each task tells the UI what the caller may do (`permissions`)
+- 📊 **Dashboard statistics**: counts by status, priority and category, overdue / due today / due this
+  week, completion rate. Users see their own numbers; the Admin sees everyone's
+- 🕓 **Activity timeline** per task: created, edited (with old → new values), assigned, status changed
+- 👤 **Profile**: update name, change password. Changing a password **signs out every other session**
+- 🚪 **Token revocation**: every request checks the token against the database, so tokens of deleted
+  users, demoted roles or changed passwords stop working at once
+- 🧰 **Admin tools**: manage categories, list and soft-delete users
+- 🪖 **Security headers** on every response (CSP, `X-Frame-Options`, `nosniff`, `Referrer-Policy`,
+  `Permissions-Policy`, `no-store`), HSTS outside development, no `Server` header
 - 🔐 Registration and login with **JWT**, BCrypt password hashing (enhanced mode), and **Admin / User** roles
   (one Admin seeded from configuration; everyone who registers is a User)
 - 🛡️ **Brute-force protection**: register/login rate limited per IP (10/min, then `429` with `Retry-After`)
@@ -61,9 +76,12 @@ Log in with the `ADMIN_EMAIL` / `ADMIN_PASSWORD` you set in `.env`, or register 
 
 The admin account is created from those values only on the first start, when the database is empty.
 The database lives in a Docker volume, so it survives `docker compose down` and later edits to `.env` do
-not change the existing admin: keep signing in with the values from the first start. If you lose them,
-`docker compose down -v` deletes the volume and every record in it, and the next `docker compose up`
-creates the admin from the current `.env`.
+not change the existing admin: keep signing in with the values from the first start. To give the admin a
+new password and keep your data, set the new `ADMIN_PASSWORD` and `ADMIN_RESET_PASSWORD=true` in `.env`,
+run `docker compose up -d api` once, then set `ADMIN_RESET_PASSWORD` back to `false` and run the same
+command again (see
+[Configure secrets](#configure-secrets-one-time)). `docker compose down -v` also starts over, but it deletes
+every record.
 
 The API does not connect as `sa`. On every `docker compose up`, the short-lived `db-init` service
 creates (or updates) a login named `taskora_app` with the password in `APP_DB_PASSWORD`. That login can
@@ -130,11 +148,13 @@ Two more things to know about `.env`:
   until `sqlserver` is running, and run the check again. Do not delete the volume to recover: that also
   deletes every record in it.
 - **Your shell wins over `.env`.** Compose uses a variable exported in your terminal before the one in
-  `.env`. If an old `SA_PASSWORD` or `JWT_KEY` is exported, edits to `.env` have no effect. This prints
+  `.env`. If an old `SA_PASSWORD` or `JWT_KEY` is exported, edits to `.env` have no effect, and an exported
+  `ADMIN_RESET_PASSWORD=true` keeps the recovery switch on (it resets each new password only once,
+  but it should be off). This prints
   only the names of any that are set, never their values:
 
   ```bash
-  env | grep -E '^(SA_PASSWORD|APP_DB_PASSWORD|JWT_KEY|ADMIN_EMAIL|ADMIN_PASSWORD)=' | cut -d= -f1
+  env | grep -E '^(SA_PASSWORD|APP_DB_PASSWORD|JWT_KEY|ADMIN_EMAIL|ADMIN_PASSWORD|ADMIN_RESET_PASSWORD)=' | cut -d= -f1
   ```
 
   `unset` each name it prints, or open a new terminal, before `docker compose up`.
@@ -194,6 +214,25 @@ dotnet user-secrets set "AdminSeed:Email" 'admin@yourdomain.com' --project src/T
 dotnet user-secrets set "AdminSeed:Password" '<StrongAdminPassword1>' --project src/TaskManagement.Api
 ```
 
+If the admin can no longer log in (for example because its password is longer than the 128 characters
+login accepts), set a new `AdminSeed:Password` and start the API once with the recovery switch, then
+remove it again:
+
+```bash
+dotnet user-secrets set "AdminSeed:ResetPassword" 'true' --project src/TaskManagement.Api
+dotnet run --project src/TaskManagement.Api --launch-profile http    # resets the password, then stop it
+dotnet user-secrets remove "AdminSeed:ResetPassword" --project src/TaskManagement.Api
+```
+
+Only the admin whose email matches `AdminSeed:Email` is changed, and all of its tokens are revoked. With Docker Compose, set
+`ADMIN_RESET_PASSWORD=true` (and the new `ADMIN_PASSWORD`) in `.env`, run `docker compose up -d api`
+once, then set it back to `false` and run `docker compose up -d api` again. A running container keeps the
+values it was created with, so editing `.env` alone does not turn the switch off.
+
+Each configured password is applied **once**. If the switch is left on, later restarts change nothing and
+log a warning, so a password the admin chooses afterwards in the app is kept. To reset again, configure a
+different password.
+
 The default connection string uses Windows authentication against `localhost`. For SQL authentication
 (e.g. SQL Server in Docker), override it:
 
@@ -241,12 +280,27 @@ dotnet ef database update -p src/TaskManagement.Api
 | POST | `/api/auth/register` | — | Register (always role `User`); returns a JWT |
 | POST | `/api/auth/login` | — | Log in; returns a JWT |
 | GET | `/api/users/me` | Bearer | Current user's profile |
+| PUT | `/api/users/me` | Bearer | Update display name |
+| POST | `/api/users/me/password` | Bearer | Change password; old tokens are revoked, a new token is returned |
+| GET | `/api/users?search=` | Admin | List users (e.g. to choose an assignee) |
+| DELETE | `/api/users/{id}` | Admin | Soft-delete a user and sign them out everywhere |
+| GET | `/api/tasks` | Bearer | List visible tasks. Query: `search`, `status`, `priority`, `categoryId`, `assignedToUserId` (Admin), `dueFrom`, `dueTo`, `overdue`, `sortBy`, `sortDirection`, `page`, `pageSize` (1–100) |
+| GET | `/api/tasks/{id}` | Bearer | Task detail, including the caller's `permissions` |
+| POST | `/api/tasks` | Bearer | Create a task (Users can only assign to themselves) |
+| PUT | `/api/tasks/{id}` | Creator / Admin | Update every field; `409` if another request changed or deleted the task while this one was being processed |
+| PATCH | `/api/tasks/{id}/status` | Creator / Assignee / Admin | Change status only (Kanban); `409` in the same case as `PUT` |
+| DELETE | `/api/tasks/{id}` | Creator / Admin | Soft delete |
+| GET | `/api/tasks/{id}/activity` | Bearer | Activity timeline, newest first |
+| GET | `/api/dashboard/stats` | Bearer | Dashboard numbers (own tasks; all tasks for Admin) |
+| GET | `/api/categories` | Bearer | All categories |
+| POST / PUT / DELETE | `/api/categories[/{id}]` | Admin | Manage categories (names are unique, case-insensitive) |
 | GET | `/health/live` | — | Process is running |
 | GET | `/health/ready` | — | Database is reachable |
 | GET | `/api/health` | — | Original JSON health endpoint (`{ status, timeUtc }`), kept for existing monitors; prefer `/health/live` |
 
-API errors are always `application/problem+json` (the `/health/*` endpoints are the exception: they
-return the plain health status, e.g. `Healthy` or `Unhealthy`):
+API errors are always `application/problem+json`, including `401` (missing, expired or revoked token),
+`403` (wrong role) and `404` for unknown routes. The `/health/*` endpoints are the exception: they return
+the plain health status, e.g. `Healthy` or `Unhealthy`:
 
 ```json
 {
@@ -269,8 +323,9 @@ dotnet format --verify-no-changes                               # style check (s
 
 | Practice | How |
 |---|---|
-| Unit tests | xUnit + Moq + EF Core InMemory: services, token issuing, seeding, soft delete, exception mapping |
-| Integration tests | `WebApplicationFactory`: the real HTTP pipeline (validation, JWT, ProblemDetails) |
+| Unit tests | xUnit + Moq + EF Core InMemory: every service rule (visibility, permissions, assignment, filters, sorting, paging, activity, dashboard maths), token issuing and revocation, seeding, soft delete, exception mapping |
+| Integration tests | `WebApplicationFactory`: the real HTTP pipeline (validation, JWT, roles, revoked tokens, ProblemDetails, security headers) |
+| End-to-end check | Every endpoint exercised against a real SQL Server 2022 before each pull request |
 | Static analysis | .NET analyzers (Recommended set) + `.editorconfig`, **warnings are errors** |
 | Reproducible builds | NuGet lock files; CI and Docker restore in locked mode |
 | CI | GitHub Actions: format, build, test, coverage summary, Docker image build |
@@ -298,8 +353,9 @@ dotnet format --verify-no-changes                               # style check (s
 - [x] Database schema with soft delete (EF Core code-first)
 - [x] Authentication and authorization (JWT, Admin/User)
 - [x] CI pipeline, Docker Compose, integration tests, architecture docs
-- [ ] Task management API: CRUD, assignment, priorities, categories, due dates, search/filter/pagination
-- [ ] Dashboard statistics (per user; all users for Admin) and activity log
+- [x] Task management API: CRUD, assignment, priorities, categories, due dates, search/filter/pagination
+- [x] Dashboard statistics (per user; all users for Admin) and activity log
+- [x] Profile and password change with token revocation, admin user management, security headers
 - [ ] React frontend: sign up/log in, dashboard, task list, task detail, new task, profile
 - [ ] Kanban board, real-time updates with SignalR
 - [ ] Smart quick-add (natural-language task entry), export/import

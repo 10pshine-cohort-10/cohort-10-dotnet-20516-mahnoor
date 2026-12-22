@@ -39,6 +39,7 @@ public sealed class JwtTokenService : ITokenService
             new Claim(JwtRegisteredClaimNames.Email, user.Email),
             new Claim(JwtRegisteredClaimNames.Name, user.FullName),
             new Claim(AuthClaimTypes.Role, user.Role.ToString()),
+            new Claim(AuthClaimTypes.TokenVersion, user.TokenVersion.ToString(System.Globalization.CultureInfo.InvariantCulture)),
             new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
         };
 
@@ -64,4 +65,5 @@ public static class AuthClaimTypes
     public const string UserId = JwtRegisteredClaimNames.Sub;
     public const string Name = JwtRegisteredClaimNames.Name;
     public const string Role = "role";
+    public const string TokenVersion = "tv";
 }
