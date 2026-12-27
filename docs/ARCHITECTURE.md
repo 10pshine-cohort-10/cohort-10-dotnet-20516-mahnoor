@@ -88,7 +88,7 @@ sequenceDiagram
 | Task filters | Kept in the address bar (`/tasks?status=Pending&priority=High`), so the dashboard can link to them and Back works. Unknown or malformed values are dropped, never sent on |
 | Task board | One request per status column. Cards move by drag and drop, or by the menu on each card for keyboard and touch users. Only tasks the API marks `canChangeStatus` can move |
 | Changes and conflicts | After any change the task, the lists and the dashboard are refetched. A `409` from the API is shown as "someone else changed this task", and the screen reloads it |
-| Editing | Every task carries a `revision` that the API raises on each change. The form sends the revision it was opened on as `expectedRevision`, and the API refuses the save with `409` if the task has changed since. The same revision is the database concurrency token, so the check and the write cannot be split by another save |
+| Editing | Every task carries a `revision` that the API raises on each change. The form sends the revision it was opened on as `expectedRevision`, and the API refuses the save with `409` if the task has changed since. The same revision is the database concurrency token, so the check and the write cannot be split by another save. A task that arrives without a revision (for example from an older API during a rollout) is never saved from the form. An older API ignores `expectedRevision`, so the API and the web app are deployed, and rolled back, together |
 | Buttons by permission | Edit, Delete and status controls follow the `permissions` object the API sends with each task |
 
 ## Request pipeline
