@@ -177,6 +177,24 @@ public sealed class TaskEndpointsTests
     }
 
     [Fact]
+    public async Task UpdateTask_WithoutStatusOrPriority_Is400_AndChangesNothing()
+    {
+        var (client, _) = await ApiClient.NewUserAsync(_factory);
+        var task = await CreateTaskAsync(client, new CreateTaskRequest { Title = "Keep my status", Priority = TaskPriority.High });
+        var started = await client.PatchAsJsonAsync($"/api/tasks/{task.Id}/status", new { status = "InProgress" });
+        started.EnsureSuccessStatusCode();
+
+        // A PUT replaces every field; leaving these out must not reset them to Pending / Low.
+        var response = await client.PutAsJsonAsync($"/api/tasks/{task.Id}", new { title = "Keep my status" });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var current = await client.GetFromJsonAsync<TaskDto>($"/api/tasks/{task.Id}", ApiClient.Json);
+        Assert.NotNull(current);
+        Assert.Equal("InProgress", current.Status);
+        Assert.Equal("High", current.Priority);
+    }
+
+    [Fact]
     public async Task Dashboard_ReturnsScopeForUserAndAdmin()
     {
         var (user, _) = await ApiClient.NewUserAsync(_factory);
@@ -190,6 +208,35 @@ public sealed class TaskEndpointsTests
         Assert.Equal(1, mine?.Total);
         Assert.Equal("All", all?.Scope);
         Assert.True(all?.Total >= 1);
+    }
+
+    [Fact]
+    public async Task AdminOverview_OnlyForAdmin()
+    {
+        var (user, _) = await ApiClient.NewUserAsync(_factory);
+        var (admin, _) = await ApiClient.AdminAsync(_factory);
+
+        Assert.Equal(HttpStatusCode.Forbidden, (await user.GetAsync("/api/dashboard/admin")).StatusCode);
+
+        var overview = await admin.GetFromJsonAsync<AdminOverviewDto>("/api/dashboard/admin", ApiClient.Json);
+        Assert.NotNull(overview);
+        Assert.True(overview.Users.Admins >= 1);
+        Assert.True(overview.Users.Total >= 2);
+    }
+
+    [Fact]
+    public async Task MyOverview_ShowsTheCallersOwnWork()
+    {
+        var (user, auth) = await ApiClient.NewUserAsync(_factory);
+        var task = await CreateTaskAsync(user, new CreateTaskRequest { Title = "Up next for me" });
+
+        var overview = await user.GetFromJsonAsync<MyOverviewDto>("/api/dashboard/me", ApiClient.Json);
+
+        Assert.NotNull(overview);
+        Assert.Equal(1, overview.AssignedToMeOpen);
+        Assert.Equal(task.Id, Assert.Single(overview.UpNext).Id);
+        var created = Assert.Single(overview.RecentActivity, a => a.Action == "Created");
+        Assert.Equal(auth.User.Id, created.User?.Id);
     }
 
     [Fact]
@@ -273,6 +320,8 @@ public sealed class TaskEndpointsTests
     [Theory]
     [InlineData("/api/tasks")]
     [InlineData("/api/dashboard/stats")]
+    [InlineData("/api/dashboard/admin")]
+    [InlineData("/api/dashboard/me")]
     [InlineData("/api/categories")]
     public async Task ProtectedEndpoints_WithoutToken_Return401(string url)
     {

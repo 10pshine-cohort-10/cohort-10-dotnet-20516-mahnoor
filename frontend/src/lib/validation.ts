@@ -1,8 +1,14 @@
 /** Client-side checks that mirror the API's validation attributes, so mistakes show before a round trip. */
 
-// Like the API's [EmailAddress] check: exactly one "@" with text on both sides. Neither a dot nor
-// the absence of spaces is required, so every address the API accepts can sign in here too.
-const emailPattern = /^[^@]+@[^@]+$/;
+/**
+ * Like the API's [EmailAddress] check: exactly one "@" with text on both sides. Neither a dot nor
+ * the absence of spaces is required, so every address the API accepts can sign in here too.
+ * Checked by hand instead of with a regex, so a long hostile input cannot make it backtrack.
+ */
+function looksLikeEmail(value: string): boolean {
+  const at = value.indexOf('@');
+  return at > 0 && at === value.lastIndexOf('@') && at < value.length - 1;
+}
 
 export interface PasswordRules {
   length: boolean;
@@ -23,7 +29,7 @@ export function checkPassword(password: string): PasswordRules {
 export function validateEmail(email: string): string | undefined {
   const value = email.trim();
   if (!value) return 'Enter your email address.';
-  if (value.length > 256 || !emailPattern.test(value)) return 'Enter a valid email address.';
+  if (value.length > 256 || !looksLikeEmail(value)) return 'Enter a valid email address.';
   return undefined;
 }
 

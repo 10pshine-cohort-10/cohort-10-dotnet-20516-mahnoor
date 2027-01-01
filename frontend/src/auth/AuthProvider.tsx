@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { useQueryClient } from '@tanstack/react-query';
 import { authApi } from '../api/auth';
 import { UNAUTHORIZED_EVENT } from '../api/client';
-import type { AuthResponse, LoginRequest, RegisterRequest } from '../api/types';
+import type { AuthResponse, LoginRequest, RegisterRequest, User } from '../api/types';
 import { AuthContext, type AuthContextValue, type SignOutReason } from './authContext';
 import { clearSession, loadSession, saveSession, updateSessionUser, type Session } from './session';
 
@@ -27,6 +27,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // The API client raises this when the server rejects the token (expired, password changed, user removed).
   // It names the rejected token: a 401 for a token that is no longer the current one is ignored.
   const currentToken = useRef(session?.token ?? null);
+  // While a password change is pending the server may already reject the old token, before the answer
+  // with the new one arrives. That rejection is remembered here and only counts if the change fails.
+  // It belongs to the session that started the change: after a sign-out it must not protect the next one.
+  const rotation = useRef<{ attempt: number; rejected: boolean } | null>(null);
   useEffect(() => {
     currentToken.current = session?.token ?? null;
   }, [session]);
@@ -35,7 +39,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // A request sent with no token names null, so it cannot end a session that has one.
       const rejected = event instanceof CustomEvent ? (event.detail as string | null) : currentToken.current;
       if (rejected !== currentToken.current) return;
-      signOut('expired');
+      if (rotation.current?.attempt === attempt.current) rotation.current.rejected = true;
+      else signOut('expired');
     };
     window.addEventListener(UNAUTHORIZED_EVENT, handler);
     return () => window.removeEventListener(UNAUTHORIZED_EVENT, handler);
@@ -93,6 +98,33 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [startSession],
   );
 
+  const updateUser = useCallback((user: User) => {
+    updateSessionUser(user);
+    setSession((current) => (current ? { ...current, user } : current));
+  }, []);
+
+  const rotateSession = useCallback(
+    async (request: () => Promise<AuthResponse>) => {
+      const id = attempt.current;
+      const current = { attempt: id, rejected: false };
+      rotation.current = current;
+      try {
+        const response = await request();
+        // A sign-out (or another sign-in) while the request was pending wins over its answer.
+        if (id !== attempt.current) throw new Error('The session ended before the change finished.');
+        const next = saveSession(response);
+        currentToken.current = next.token;
+        setSession(next);
+      } catch (error) {
+        if (current.rejected && id === attempt.current) signOut('expired');
+        throw error;
+      } finally {
+        if (rotation.current === current) rotation.current = null;
+      }
+    },
+    [signOut],
+  );
+
   const value = useMemo<AuthContextValue>(
     () => ({
       user: session?.user ?? null,
@@ -101,9 +133,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signIn,
       signUp,
       signOut,
+      updateUser,
+      rotateSession,
       clearNotice: () => setNotice(null),
     }),
-    [session, notice, signIn, signUp, signOut],
+    [session, notice, signIn, signUp, signOut, updateUser, rotateSession],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
