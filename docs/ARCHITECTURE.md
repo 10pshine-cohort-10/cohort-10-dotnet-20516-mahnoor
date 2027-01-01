@@ -10,6 +10,7 @@ around the code quickly. Design decisions and their reasoning are recorded separ
 flowchart LR
     user([User / Admin]) --> web[React SPA<br/>Vite dev server :5173]
     web -- "HTTPS + JSON<br/>Authorization: Bearer JWT" --> api[ASP.NET Core Web API<br/>.NET 10]
+    api -. "SignalR /hubs/tasks<br/>taskChanged { taskId, kind }" .-> web
     api -- "EF Core 10" --> db[(SQL Server)]
     api -- "Serilog" --> logs[[Console + rolling log files]]
 ```
@@ -18,6 +19,7 @@ flowchart LR
 |---|---|
 | React SPA | Screens from the brief: sign up / log in, dashboard, task list, task detail, new task, profile |
 | Web API | Authentication, authorization, validation, business rules, persistence |
+| Live updates | SignalR hub that tells the people who can see a task that it changed; the app then re-reads it ([ADR-0008](adr/0008-realtime-task-updates.md)) |
 | SQL Server | Users, tasks, categories. Schema is generated from code by EF Core migrations |
 | Serilog | Structured logs for requests, user activity and errors |
 
@@ -52,7 +54,8 @@ frontend/src/
 ├── api/          Fetch wrapper (token header, ProblemDetails -> ApiError, 401 -> sign out) + typed endpoints
 ├── auth/         Session storage, AuthProvider, useAuth, route guards (RequireAuth, RequireAdmin)
 ├── layout/       App shell: sidebar, top bar, mobile tab bar
-├── pages/        One folder per screen (auth, dashboard, tasks: board, list, detail, new/edit)
+├── realtime/     Live updates: SignalR connection, useLiveUpdates (refetch on taskChanged), status badge
+├── pages/        One folder per screen (auth, dashboard, tasks, profile, admin)
 ├── components/   Small shared pieces (Icon, Avatar, TextField, PasswordField, ThemeButton)
 ├── theme/        System / Light / Dark appearance
 ├── lib/          Pure helpers: validation that mirrors the API, formatting, safe redirects, task filters <-> URL
@@ -89,6 +92,9 @@ sequenceDiagram
 | Task board | One request per status column. Cards move by drag and drop, or by the menu on each card for keyboard and touch users. Only tasks the API marks `canChangeStatus` can move |
 | Changes and conflicts | After any change the task, the lists and the dashboard are refetched. A `409` from the API is shown as "someone else changed this task", and the screen reloads it |
 | Editing | Every task carries a `revision` that the API raises on each change. The form sends the revision it was opened on as `expectedRevision`, and the API refuses the save with `409` if the task has changed since. The same revision is the database concurrency token, so the check and the write cannot be split by another save. A task that arrives without a revision (for example from an older API during a rollout) is never saved from the form. An older API ignores `expectedRevision`, so the API and the web app are deployed, and rolled back, together |
+| Profile | Name changes update the stored session, so the top bar shows the new name at once. A password change swaps in the new token the API returns; every other session is revoked. Password fields are cleared after a failed attempt, and a `429` disables the button until `Retry-After` has passed |
+| Admin | Users and Categories tabs (`/admin?tab=categories`). The admin and the signed-in user get no Remove button, as the API refuses both. Removing a user or changing a category refetches tasks, assignee lists and the dashboard |
+| Live updates | `useLiveUpdates` keeps one SignalR connection open while signed in. A `taskChanged` signal refetches the task lists, the dashboard and that task (batched over 250 ms); after each connect or reconnect everything is refetched. If the open task is deleted, its page says so. The top bar shows Live, Reconnecting or Offline. When the connection is lost, `GET /api/users/me` is checked so a revoked session signs out at once |
 | Buttons by permission | Edit, Delete and status controls follow the `permissions` object the API sends with each task |
 
 ## Request pipeline
@@ -224,9 +230,10 @@ caller's `permissions`, so the UI never re-implements them. Every change writes 
 | Rate limiting | Fixed-window limiter per client IP on register/login (configurable, default 10/min). Rejections get `429` ProblemDetails with `Retry-After`. |
 | Reverse proxy | `X-Forwarded-For` / `X-Forwarded-Proto` are applied only from the IPs in `ReverseProxy:KnownProxies`, one hop deep. The rate limiter then keys on the real client, **provided the proxy replaces the client's `X-Forwarded-For` or appends the address it observed** (README, "Quick start"); a proxy that passes the header on unchanged would let clients pick their own bucket. Likewise the proxy must set `X-Forwarded-Proto` from its own connection and terminate TLS itself, so the scheme the API sees is never a value the client chose. Empty by default: the headers are ignored. |
 | Database access | In Docker the API connects as `taskora_app`, created by the `db-init` service with `db_datareader`, `db_datawriter` and `db_ddladmin` on `TaskManagementDb` only (enough for queries and startup migrations). `sa` is used only to create that login and for the health check. |
-| Logging | Serilog (sinks wrapped in an async sink) with request logging; application events use `[LoggerMessage]` source-generated methods (EventIds 1xxx startup, 2xxx auth, 3xxx tasks and categories, 9xxx errors). |
+| Logging | Serilog (sinks wrapped in an async sink) with request logging; application events use `[LoggerMessage]` source-generated methods (EventIds 1xxx startup, 2xxx auth, 3xxx tasks and categories, 4xxx live updates, 9xxx errors). |
 | Configuration and secrets | Options pattern with `ValidateOnStart`. Secrets come from user-secrets locally and environment variables in Docker/CI, never from source control. |
 | Security headers | CSP `default-src 'none'`, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy: no-referrer`, `Permissions-Policy`, `Cache-Control: no-store`; HSTS outside development; Kestrel `Server` header disabled. |
+| Live updates | `TaskHub` at `/hubs/tasks` (authenticated, listen-only, WebSockets with long-polling fallback). `TaskService` calls `ITaskNotifier` after each saved change, and the signal goes to the groups of the creator, the old and new assignee, and the admins. Password change and user removal close that user's connections through `IRealtimeConnections`. Details in [ADR-0008](adr/0008-realtime-task-updates.md) |
 | Health | `/health/live` (process) and `/health/ready` (database reachable). |
 | Code quality | .NET analyzers (Recommended) and code-style rules enforced at build time, warnings treated as errors, `dotnet format` checked in CI. |
 

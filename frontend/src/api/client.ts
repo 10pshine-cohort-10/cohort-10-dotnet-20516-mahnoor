@@ -1,7 +1,19 @@
 import { loadSession } from '../auth/session';
 import type { ProblemDetails } from './types';
 
-const baseUrl = (import.meta.env.VITE_API_URL ?? '').replace(/\/+$/, '');
+/** The API's origin without trailing slashes, so paths can be joined with a single "/". */
+function trimTrailingSlashes(url: string): string {
+  let end = url.length;
+  while (end > 0 && url[end - 1] === '/') end--;
+  return url.slice(0, end);
+}
+
+const baseUrl = trimTrailingSlashes(import.meta.env.VITE_API_URL ?? '');
+
+/** The full URL of an API path such as "/hubs/tasks". */
+export function apiUrl(path: string): string {
+  return `${baseUrl}${path}`;
+}
 
 /** An error response from the API, with the server's message and field errors when it sent them. */
 export class ApiError extends Error {
@@ -90,7 +102,7 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
 
   let response: Response;
   try {
-    response = await fetch(`${baseUrl}${path}`, {
+    response = await fetch(apiUrl(path), {
       method: options.method ?? 'GET',
       headers,
       body: options.body === undefined ? undefined : JSON.stringify(options.body),
