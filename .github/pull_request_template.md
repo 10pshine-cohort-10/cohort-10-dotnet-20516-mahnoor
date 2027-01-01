@@ -12,6 +12,7 @@
 
 ## Checklist
 - [ ] `dotnet format --verify-no-changes`, `dotnet build` and `dotnet test` pass locally
+- [ ] Frontend: `npm run lint`, `npm run typecheck`, `npm test` and `npm run build` pass
 - [ ] New or changed behaviour is covered by tests
 - [ ] No secrets, `bin/`, `obj/`, `logs/` or `node_modules/` committed
 - [ ] Database changes are made through an EF Core migration
