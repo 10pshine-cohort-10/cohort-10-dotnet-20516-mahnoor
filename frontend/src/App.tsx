@@ -5,6 +5,9 @@ import { LoginPage } from './pages/auth/LoginPage';
 import { DashboardPage } from './pages/dashboard/DashboardPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { PlaceholderPage } from './pages/PlaceholderPage';
+import { TaskDetailPage } from './pages/tasks/TaskDetailPage';
+import { EditTaskPage, NewTaskPage } from './pages/tasks/TaskFormPage';
+import { TasksPage } from './pages/tasks/TasksPage';
 
 export function AppRoutes() {
   return (
@@ -15,12 +18,10 @@ export function AppRoutes() {
       <Route element={<RequireAuth />}>
         <Route element={<AppShell />}>
           <Route index element={<DashboardPage />} />
-          <Route
-            path="tasks"
-            element={
-              <PlaceholderPage title="Tasks" description="Every task you can see, as a board or a list." />
-            }
-          />
+          <Route path="tasks" element={<TasksPage />} />
+          <Route path="tasks/new" element={<NewTaskPage />} />
+          <Route path="tasks/:id" element={<TaskDetailPage />} />
+          <Route path="tasks/:id/edit" element={<EditTaskPage />} />
           <Route
             path="profile"
             element={<PlaceholderPage title="Profile" description="Your name, password and activity." />}
